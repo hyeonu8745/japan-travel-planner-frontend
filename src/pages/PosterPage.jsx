@@ -1,3 +1,4 @@
+import { PageEntry } from "../components/EntryLoading";
 import useTripResource from "../hooks/useTripResource";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DayPage from "../components/DayPage";
@@ -42,6 +43,7 @@ export default function PosterPage() {
 }
 
 function TripPoster({ tripId }) {
+  const [entered, setEntered] = useState(false);
   const loadItinerary = useCallback(options => getItinerary(tripId, options), [tripId]);
   const loadBudget = useCallback(options => getItineraryBudget(tripId, options), [tripId]);
   const { data: itinerary } = useTripResource(tripId, loadItinerary, true);
@@ -157,6 +159,7 @@ function TripPoster({ tripId }) {
       setPrinting(false);
     }
   };
+  if (!entered) return <PageEntry ready={!loading} onEntered={setEntered}>여행 포스터를 열고 있어요…</PageEntry>;
   return <div className="poster-studio postcard-studio">
     <header className="tabi-header poster-nav"><TabiWordmark /><nav aria-label="여행 메뉴">
       <Link to="/trips">내 여행</Link>

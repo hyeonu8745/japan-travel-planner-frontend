@@ -83,6 +83,11 @@ const CITY_HEADERS = Object.fromEntries([
   ["SAPPORO", "삿포로"], ["OTARU", "오타루"], ["NAHA", "나하"],
 ].flatMap(([code, label]) => [[code, code.toLowerCase()], [label, code.toLowerCase()]]));
 
+export function cityHeaderArtwork(...identifiers) {
+  const city = identifiers.map(id => CITY_HEADERS[id]).find(Boolean);
+  return city ? `/assets/city-headers/${city}.jpg` : "/assets/heroes/japan-journey.png";
+}
+
 export function dayHeaderArtwork(day, trip) {
   const stay = stayOnDay(trip?.stays,day?.date);
   const outbound = day?.transfers?.find(transfer => transfer.kind === "DAY_TRIP_GO");
@@ -90,12 +95,9 @@ export function dayHeaderArtwork(day, trip) {
     const matches = (stay?.dayTripCities ?? trip?.dayTripCities ?? []).filter(city =>
       city.toStation && outbound.label?.includes(city.toStation));
     const destination = day.city ?? day.cityLabel ?? (matches.length === 1 ? matches[0].city ?? matches[0].label : undefined);
-    const city = CITY_HEADERS[destination];
-    if (city) return `/assets/city-headers/${city}.jpg`;
-    return "/assets/heroes/japan-journey.png";
+    return cityHeaderArtwork(destination);
   }
   const key = DAY_HEADERS[day?.zone] ?? (day?.zones ?? []).map((zone) => DAY_HEADERS[zone]).find(Boolean);
   if (key) return `/assets/regions-v2/${key}.png`;
-  const city = CITY_HEADERS[day?.city ?? day?.cityLabel ?? stay?.city ?? trip?.baseCity ?? trip?.baseCityLabel];
-  return city ? `/assets/city-headers/${city}.jpg` : "/assets/heroes/japan-journey.png";
+  return cityHeaderArtwork(day?.city ?? day?.cityLabel ?? stay?.city ?? trip?.baseCity ?? trip?.baseCityLabel);
 }

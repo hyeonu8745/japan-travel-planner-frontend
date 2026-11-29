@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import { getSession, subscribeSession } from "./auth/token";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Footer from "./components/Footer";
@@ -9,10 +9,12 @@ import AuthPage from "./pages/AuthPage";
 import GuidePage from "./pages/GuidePage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
-import PlannerPage from "./pages/PlannerPage";
+import EntryLoading from "./components/EntryLoading";
 import PosterPage from "./pages/PosterPage";
 import TripSetupPage from "./pages/TripSetupPage";
 import TripsPage from "./pages/TripsPage";
+
+const PlannerPage = lazy(() => import("./pages/PlannerPage"));
 
 export default function App() {
   const { message } = useSyncExternalStore(subscribeSession, getSession);
@@ -35,7 +37,11 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path="/trips" element={<TripsPage />} />
         <Route path="/trips/new" element={<TripSetupPage />} />
-        <Route path="/trips/:tripId/planner" element={<PlannerPage />} />
+        <Route path="/trips/:tripId/planner" element={
+          <Suspense fallback={<EntryLoading>여행 플래너를 열고 있어요…</EntryLoading>}>
+            <PlannerPage />
+          </Suspense>
+        } />
         <Route path="/trips/:tripId/poster" element={<PosterPage />} />
       </Route>
 

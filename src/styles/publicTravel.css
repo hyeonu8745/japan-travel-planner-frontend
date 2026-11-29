@@ -14,8 +14,7 @@
 .tabi-header a, .tabi-public a { text-decoration: none; }
 .tabi-header a { color: inherit; }
 .tabi-wordmark { display: inline-grid; line-height: 1; text-align: center; }
-.tabi-wordmark strong { position: relative; font-size: 31px; font-weight: 900; letter-spacing: -.09em; }
-.tabi-wordmark strong::after { content: ""; position: absolute; right: -6px; top: 1px; background: #f18b43; width: 7px; height: 7px; border-radius: 50%; }
+.tabi-wordmark img { display:block; width:64px; height:27px; }
 .tabi-wordmark small { font-size: 10px; font-weight: 750; letter-spacing: .045em; margin-top: 4px; }
 .tabi-header nav, .tabi-header > div { display: flex; align-items: center; gap: clamp(12px, 2vw, 30px); font-size: 14px; }
 .tabi-header > div { margin-left: auto; }

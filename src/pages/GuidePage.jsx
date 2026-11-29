@@ -1,3 +1,4 @@
+import PanelIcon from "../components/planner/PanelIcon";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
@@ -45,29 +46,29 @@ const steps = [
   },
 ];
 const criteria = [
-  { name: "관광지", question: "어떤 관광지가 내 일정에 들어가나요?", rules: [
+  { name: "관광지", icon: "pin", question: "어떤 관광지가 내 일정에 들어가나요?", rules: [
     ["장소 선택", "도시의 대표 명소를 먼저 챙겨요. 평점과 인지도를 함께 보고, 유명한 장소에만 일정이 몰리지 않게 조절해요."],
     ["내 관심사", "전통 명소, 쇼핑, 야경, 음식 중 내가 고른 관심사에 맞는 곳을 우선해요."],
     ["하루 방문 수", "숙소 도시에선 야경을 포함해 3~5곳, 당일치기에는 2~3곳을 여행 속도에 맞춰요."],
     ["운영 일정", "계절 개방이나 연말연시 휴무로 방문일에 닫는 곳은 제외해요. USJ나 디즈니처럼 하루를 보내는 테마파크는 그날 한 곳만 넣어요."],
   ] },
-  { name: "식당", question: "점심과 저녁은 어떻게 고르나요?", rules: [
+  { name: "식당", icon: "food", question: "점심과 저녁은 어떻게 고르나요?", rules: [
     ["동선과 예산", "방문할 장소 근처에서 평점이 높고 예산에 맞는 식당을 먼저 찾아요. 후보가 적으면 예산 범위를 조금 넓히거나 체인점도 살펴봐요."],
     ["음식 취향", "먹고 싶은 음식을 우선하고 같은 음식이 며칠씩 이어지지 않게 해요. 피할 음식과 알레르기는 식당 종류로 구분할 수 있는 범위에서 제외해요. 재료는 주문 전 가게에 확인해 주세요."],
     ["방문 조건", "방문일이 정기 휴일인 식당, 서서 마시는 가게, 예약만 받는 곳은 제외해요."],
     ["다른 선택지", "식당마다 다른 후보 2곳도 함께 보여드려요."],
   ] },
-  { name: "쉬는 시간 카페", question: "카페는 언제 들르나요?", rules: [
+  { name: "쉬는 시간 카페", icon: "coffee", question: "카페는 언제 들르나요?", rules: [
     ["시간", "점심과 저녁 사이, 오후 3시 전후에 한 번 쉬어 가요."],
     ["위치", "그날 동선 가까이에서 카페를 찾아요. 근처에 마땅한 곳이 없으면 체인 카페를 넣어요."],
   ] },
-  { name: "동선과 시간", question: "장소 순서와 이동 시간은 어떻게 정하나요?", rules: [
+  { name: "동선과 시간", icon: "clock", question: "장소 순서와 이동 시간은 어떻게 정하나요?", rules: [
     ["방문 순서", "가까운 지역끼리 하루로 묶고 이동이 짧은 순서로 배치해요."],
     ["이동 수단", "가까우면 걷고 멀면 대중교통으로 계산해요. 걷기 힘들다고 알려주면 도보로 배정하는 거리를 줄여요."],
     ["첫날과 마지막 날", "비행기 도착·출발 시각, 짐 맡기기, 체크아웃 시간을 일정에 반영해요."],
     ["당일치기", "왕복 이동 시간을 남겨 두고 일정을 마쳐요. 복귀가 늦어지면 숙소 도시에서 저녁을 먹도록 안내해요."],
   ] },
-  { name: "추천 제외 장소", question: "어떤 장소가 추천에서 빠지나요?", rules: [
+  { name: "추천 제외 장소", icon: "info", question: "어떤 장소가 추천에서 빠지나요?", rules: [
     ["운영 상태", "폐업했거나 장기 휴관 중인 곳은 제외해요."],
     ["장소 성격", "관광지로 보기 어려운 곳, 성인 시설, 일부 역사적으로 민감한 장소는 추천하지 않아요."],
   ] },
@@ -80,6 +81,7 @@ function GuideImage({ src, alt, title }) {
     <button type="button" className="guide-image-trigger" aria-label={`${title} 크게 보기`}
       aria-haspopup="dialog" onClick={() => dialog.current.showModal()}>
       <img src={src} alt={alt} />
+      <span className="guide-enlarge" aria-hidden="true">크게 보기 ↗</span>
     </button>
     {createPortal(<dialog ref={dialog} className="tabi-poster-dialog guide-image-dialog" aria-labelledby={headingId}
       onClick={event => {
@@ -99,8 +101,8 @@ function RecommendationGuide() {
   const [selected, select] = useState(0);
   const topic = criteria[selected];
   return <div className="criteria-reader">
-    <nav aria-label="추천 기준 주제">{criteria.map(({ name }, index) =>
-      <button key={name} type="button" aria-pressed={index === selected} onClick={() => select(index)}>{name}</button>
+    <nav aria-label="추천 기준 주제">{criteria.map(({ name, icon }, index) =>
+      <button key={name} type="button" aria-pressed={index === selected} onClick={() => select(index)}><PanelIcon name={icon}/>{name}</button>
     )}</nav>
     <section key={topic.name} className="criteria-sheet" aria-labelledby="criteria-question">
       <div><h2 id="criteria-question" aria-live="polite">{topic.question}</h2>
@@ -115,7 +117,7 @@ function RecommendationGuide() {
         <figcaption>리뷰에서 불친절을 겪었다는 후기가 확인되면 ‘리뷰 참고 · 불친절 경험’이 표시돼요. 옆의 ‘다른 식당 보기’를 눌러 후보를 비교할 수 있어요.</figcaption>
       </figure>}
     </section>
-    <aside><strong>방문 전 확인</strong> 이동 시간·노선·운임은 예상치예요. 영업시간과 휴무, 교통편은 출발 전에 한 번 더 확인해 주세요.</aside>
+    <aside><PanelIcon name="info"/><strong>방문 전 확인</strong> 이동 시간·노선·운임은 예상치예요. 영업시간과 휴무, 교통편은 출발 전에 한 번 더 확인해 주세요.</aside>
   </div>;
 }
 

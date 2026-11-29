@@ -24,13 +24,14 @@ export default function TripSetupPage() {
       </header>
       <main className="setup-spread">
         <div className="setup-cover">
-          <p className="setup-phase">여행 조건 · 2 / 3</p>
+          <img className="setup-cover-art" src="/assets/postcards/japan-postcards.jpg" alt="" />
           <h1>여행 조건 입력</h1>
           <p>머물 도시와 날짜를 고르면 타비가 예산과 이동 시간을 고려해 일정을 짜요.</p>
-          <img src="/assets/postcards/japan-postcards.jpg" alt="" />
+
           <nav aria-label="입력 항목 바로가기">
             <a href="#setup-basics">일정과 예산</a>
-            <a href="#setup-destination">여행지와 숙소</a>
+            <a href="#setup-destination">권역과 항공편</a>
+            <a href="#setup-stays">숙소와 당일치기</a>
             <a href="#setup-preferences">여행 취향</a>
           </nav>
         </div>

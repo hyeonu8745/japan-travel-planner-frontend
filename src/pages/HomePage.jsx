@@ -7,10 +7,10 @@ import PublicHeader from "../components/PublicHeader";
 import "../styles/postcardHome.css";
 
 const steps = [
-  ["hotel", "여행 조건 입력", "도시와 날짜, 인원, 예산을 정해요."],
-  ["ai-spark", "취향과 스타일 선택", "좋아하는 음식과 걷고 싶은 동네를 알려주세요."],
-  ["generate", "일정 자동 구성", "취향과 동선에 맞춰 하루 일정을 짜요."],
-  ["confirm", "수정하고 완성하기", "장소를 바꾸고 여행 포스터로 간직해요."],
+  ["여행 조건 입력", "도시와 날짜, 인원, 예산을 정해요."],
+  ["취향과 스타일 선택", "좋아하는 음식과 걷고 싶은 동네를 알려주세요."],
+  ["일정 자동 구성", "취향과 동선에 맞춰 하루 일정을 짜요."],
+  ["수정하고 완성하기", "장소를 바꾸고 여행 포스터로 간직해요."],
 ];
 const landmarkNames = new Map([
   ["도쿄", "Tokyo"], ["오사카", "Osaka"], ["교토", "Kyoto"], ["후쿠오카", "Fukuoka"],
@@ -103,9 +103,9 @@ export default function HomePage() {
           </dialog>
         </section>
         <ol className="postcard-steps" aria-label="여행 계획 과정">
-          {steps.map(([icon, heading, detail], index) => <li key={icon}>
-            <img src={`/assets/ui-v2/${icon}.svg`} alt="" />
-            <div><strong>{index + 1}. {heading}</strong><p>{detail}</p></div>
+          {steps.map(([heading, detail], index) => <li key={heading}>
+            <span className="postcard-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <div><strong>{heading}</strong><p>{detail}</p></div>
           </li>)}
         </ol>
         <section className="destination-explorer" aria-labelledby="destination-title">

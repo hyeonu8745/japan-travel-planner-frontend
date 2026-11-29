@@ -2,6 +2,12 @@
   min-height: 100vh; color: #172e44; background: #fbf4e9 url("/assets/postcards/cream-paper.jpg");
   font-family: system-ui, "Malgun Gothic", sans-serif; word-break: keep-all;
 }
+.account-paper.trips-paper { font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; }
+.trips-paper .tabi-header, .trips-paper button,
+.trips-paper .journey-shelf .shelf-cover h1, .trips-paper .trip-cover h2 { font-family: inherit; }
+.trips-paper .journey-shelf .shelf-cover h1, .trips-paper .trip-cover h2,
+.trips-paper .journey-shelf :is(h3, strong), .trips-paper .tabi-start { font-weight: 600; }
+.trips-paper :is(.content-tabs, .filter) button { font-weight: 500; }
 .account-entry {
   display: grid; grid-template-columns: 1fr 1fr; align-items: center;
   width: min(960px, 92%); margin: clamp(24px, 6vw, 90px) auto;
@@ -42,4 +48,14 @@
   .entry-postcard p { margin-bottom: 0; }
   .shelf-cover img { width: 28%; height: 125px; }
   .journey-shelf .shelf-cover { flex-direction: row; }
+}
+
+.trip-placeholder { overflow:hidden; min-height:220px; }
+.trip-placeholder-cover { height:105px; background:#eadfcd; }
+.trip-placeholder .trip-content i { display:block; width:62%; height:10px; margin:12px 0; border-radius:5px; background:#e8dfd3; }
+.trip-placeholder .trip-content i:first-child { width:27%; }
+.trip-placeholder .trip-content i:last-child { width:46%; }
+@media (prefers-reduced-motion:no-preference) {
+  .trip-placeholder-cover { animation: trip-placeholder-pulse 1.4s ease-in-out infinite alternate; }
+  @keyframes trip-placeholder-pulse { to { opacity:.58; } }
 }

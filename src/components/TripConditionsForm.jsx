@@ -271,17 +271,20 @@ export default function TripConditionsForm({
         ) : (
           <>
             <section id="setup-basics" className="setup-group">
-              <h2>일정과 예산</h2>
+              <h2><PanelIcon name="calendar"/>일정과 예산</h2>
               <div className="form-grid">{controls.slice(0, 4)}</div>
             </section>
             <section id="setup-destination" className="setup-group">
-              <h2>여행지와 숙소</h2>
+              <h2><PanelIcon name="TRANSIT"/>권역과 항공편</h2>
               {regionPicker}{flights}
-              <section className="destination-section"><h3>숙소</h3><div className="form-grid">{cityPicker}{controls.slice(6, 8)}</div></section>
+            </section>
+            <section id="setup-stays" className="setup-group">
+              <h2><PanelIcon name="bed"/>숙소와 당일치기</h2>
+              <div className="form-grid">{cityPicker}{controls.slice(6, 8)}</div>
               {dayTripPicker}{stayFields}
             </section>
             <section id="setup-preferences" className="setup-group">
-              <h2>여행 취향</h2>
+              <h2><PanelIcon name="heart"/>여행 취향</h2>
               <div className="form-grid travel-method-fields">{controls.slice(4, 6)}</div>{transit}
               {tasteFields}{controls.slice(8)}
             </section>
@@ -291,7 +294,7 @@ export default function TripConditionsForm({
         )}
         <div className={variant === "planner" ? "profile-form-footer" : "conditions-submit-row"}>
           {onCancel && <button type="button" className="profile-cancel" onClick={onCancel} disabled={loading}>취소</button>}
-          <button className="primary setup-submit" type="submit" disabled={loading || catalogue.loading || !!catalogue.error}>{loading ? "저장 중..." : submitLabel}</button>
+          <button className="primary setup-submit" type="submit" disabled={loading || catalogue.loading || !!catalogue.error}>{loading ? "여행 조건 저장 중…" : submitLabel}</button>
         </div>
         </div>
       </Fields>

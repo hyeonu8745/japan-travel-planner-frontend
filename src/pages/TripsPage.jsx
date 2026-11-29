@@ -1,3 +1,4 @@
+import { cityHeaderArtwork } from "../utils/placeArtwork";
 import { INTEREST_LABELS } from "../utils/tripOptions";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -102,7 +103,7 @@ export default function TripsPage() {
   const visibleTrips = trips.filter((trip) => matchesFilter(trip, filter));
 
   return (
-    <div className="account-paper">
+    <div className="account-paper trips-paper">
       <PublicHeader />
       <main className="trip-main journey-shelf">
         <header className="shelf-cover">
@@ -116,15 +117,15 @@ export default function TripsPage() {
 
         <section className="trip-stats">
           <div>
-            <b>{trips.length}</b>
+            <b>{loading ? "—" : trips.length}</b>
             <span>전체 여행</span>
           </div>
           <div>
-            <b>{upcomingCount}</b>
+            <b>{loading ? "—" : upcomingCount}</b>
             <span>다가오는 여행</span>
           </div>
           <div>
-            <b>{trips.filter((trip) => HAS_ITINERARY.includes(trip.status)).length}</b>
+            <b>{loading ? "—" : trips.filter((trip) => HAS_ITINERARY.includes(trip.status)).length}</b>
             <span>포스터를 만들 수 있는 여행</span>
           </div>
         </section>
@@ -164,7 +165,7 @@ export default function TripsPage() {
               ))}
             </nav>
 
-            {loading && <p>불러오는 중...</p>}
+            {loading && <TripPlaceholders/>}
             {error && <p style={{ color: "#d64545" }}>{error}</p>}
 
             {!loading && (
@@ -181,11 +182,20 @@ export default function TripsPage() {
             )}
           </section>
         ) : (
-          <PosterArchive trips={trips}/>
+          loading ? <TripPlaceholders/> : <PosterArchive trips={trips}/>
         )}
       </main>
     </div>
   );
+}
+
+function TripPlaceholders() {
+  return <div className="trip-grid" role="status" aria-label="여행 목록을 불러오고 있어요">
+    {[0,1,2].map(index => <div key={index} className="trip-card trip-placeholder" aria-hidden="true">
+      <div className="trip-placeholder-cover"/>
+      <div className="trip-content"><i/><i/><i/></div>
+    </div>)}
+  </div>;
 }
 
 function TripCard({ trip, onDelete, deletingId }) {
@@ -197,7 +207,7 @@ function TripCard({ trip, onDelete, deletingId }) {
 
   return (
     <article className="trip-card">
-      <div className="trip-cover japan">
+      <div className="trip-cover japan" style={{ "--trip-artwork": `url("${cityHeaderArtwork(trip.baseCity, trip.baseCityLabel)}")` }}>
         <span>{dDayLabel(trip)}</span>
         <h2>{trip.baseCityLabel || trip.regionLabel || "JAPAN"}</h2>
         <p>{interests || "일본 여행"}</p>

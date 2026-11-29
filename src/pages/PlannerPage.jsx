@@ -1,3 +1,4 @@
+import { PageEntry } from "../components/EntryLoading";
 
 import { addPlace,editStop } from "../api/places";
 import { stayOnDay } from "../utils/stays";
@@ -57,6 +58,11 @@ function tripDays(trip) {
 
 export default function PlannerPage() {
   const { tripId } = useParams();
+  return <TripPlanner key={tripId} tripId={tripId}/>;
+}
+
+function TripPlanner({tripId}) {
+  const [entered, setEntered] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const user = getUser();
@@ -424,7 +430,7 @@ export default function PlannerPage() {
   };
 
   if (error) return <main style={{ padding: 40 }}><p>{error}</p><Link to="/trips">내 여행으로</Link></main>;
-  if (!trip || !preference) return <main style={{ padding: 40 }}><p>불러오는 중...</p></main>;
+  if (!entered || !trip || !preference) return <PageEntry ready={Boolean(trip && preference)} onEntered={setEntered}>여행 플래너를 열고 있어요…</PageEntry>;
 
   const days = tripDays(trip);
   const hasItinerary = itinerary != null;

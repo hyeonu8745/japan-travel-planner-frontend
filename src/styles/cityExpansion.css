@@ -21,7 +21,7 @@
 .destination-signin { padding:30px;background:#eef5fa;border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:20px; }
 .destination-signin p { line-height:1.8;color:#536c81; }
 .destination-signin button { color:#fff;background:#143c58;border:0;border-radius:9px;padding:13px 18px; }
-.trip-cover.japan { background:linear-gradient(100deg,#092940dc,#09294030),url('/assets/heroes/japan-journey.png') center/cover; }
+.trip-cover.japan { background:linear-gradient(100deg,#092940dc,#09294030),var(--trip-artwork) center/cover; }
 .trip-cover.japan h2 { color:#fff; }
 .trip-cover.japan p { color:#e6f2f8; }
 .og-preview::after { content:'JAPAN'; }

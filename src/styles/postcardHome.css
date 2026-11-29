@@ -1,17 +1,22 @@
+.tabi-header:has(+ .postcard-home), .tabi-public.postcard-home {
+  font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+.postcard-home :is(button, input, select, textarea) { font-family: inherit; }
 .tabi-public.postcard-home {
   background: #fff5e8 url("/assets/postcards/cream-paper.jpg") repeat;
   padding-top: clamp(20px, 2.8vw, 48px);
 }
 .postcard-home .tabi-intro { grid-template-columns: 1fr 1.05fr; gap: 2%; }
-.postcard-kicker { color: #ac4b09; font-weight: 800; letter-spacing: .16em; }
-.postcard-home h1 { margin: 14px 0 22px; color: #102d42; font-weight: 900; }
+.postcard-home :is(h2, strong), .tabi-header:has(+ .postcard-home) .tabi-start { font-weight: 600; }
+.postcard-kicker { color: #ac4b09; font-weight: 600; letter-spacing: .16em; }
+.tabi-public.postcard-home h1 { font-family: inherit; margin: 14px 0 22px; color: #102d42; font-weight: 600; }
 .postcard-home h1 em { font-style: normal; text-decoration: underline #ef831d; text-underline-offset: .13em; text-decoration-thickness: .065em; }
 .postcard-cities { display: flex; flex-wrap: wrap; gap: 7px; margin: 20px 0; }
 .postcard-cities button, .postcard-cities select, .postcard-request input {
   border: 1px solid #d7c4ae; background: #fffaf3; color: #1b3448; border-radius: 9px; padding: 11px 14px; font: inherit;
 }
 .postcard-cities button[aria-pressed="true"] { border-color: #ce650f; background: #ffe8cc; }
-.postcard-start { border: 0; border-radius: 32px; padding: 14px 25px; background: #c65004; color: white; font: inherit; font-weight: 750; }
+.postcard-start { border: 0; border-radius: 32px; padding: 14px 25px; background: #c65004; color: white; font: inherit; font-weight: 600; }
 .postcard-request { margin-top: 12px; font-size: .86rem; color: #5d534b; }
 .postcard-request summary { cursor: pointer; width: fit-content; }
 .postcard-request input { margin-top: 10px; width: min(100%, 420px); }
@@ -22,16 +27,16 @@
   min-height: 44px; padding: 9px 17px; box-sizing: border-box;
   border: 1px solid #b89472; border-radius: 12px;
   background: #fffcf6; color: #263a48; font: inherit; font-size: 1rem;
-  font-weight: 700; line-height: 1.4; cursor: pointer;
+  font-weight: 500; line-height: 1.4; cursor: pointer;
 }
 .postcard-art button:hover, .all-city-scenes summary:hover { background: #fff0dc; border-color: #995523; }
 .postcard-art button:focus-visible, .all-city-scenes summary:focus-visible { outline: 3px solid #854519; outline-offset: 3px; }
 .postcard-art button span { color: #9a4e18; }
 
 .postcard-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #e0ccb6; border-radius: 16px; background: #fffbf5e6; padding: 16px 10px; margin: 24px 0; }
-.postcard-steps li { display: flex; gap: 12px; align-items: center; padding: 6px 14px; }
+.postcard-steps li { display: flex; gap: 10px; align-items: baseline; padding: 6px 14px; }
 .postcard-steps li + li { border-left: 1px solid #e8d8c6; }
-.postcard-steps img { width: clamp(30px, 3.4vw, 48px); }
+.postcard-step-number { color: #a04c16; font-size: .82rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .postcard-steps p { font-size: .85rem; line-height: 1.5; margin: 5px 0 0; }
 .postcard-home .destination-explorer { margin-top: 32px; }
 @media (max-width: 800px) {
