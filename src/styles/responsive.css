@@ -568,70 +568,6 @@
     right: 12px; top: 68%;
   }
 
-  .admin-shell {
-    display: block;
-  }
-
-  .admin-side {
-    position: static; height: auto; min-height: 0; padding: 16px;
-  }
-
-  .admin-side>small {
-    display: none;
-  }
-
-  .admin-account {
-    display: none;
-  }
-
-  .admin-side nav {
-    display: flex; overflow: auto; margin-top: 16px;
-  }
-
-  .admin-side nav a {
-    white-space: nowrap;
-  }
-
-  .admin-main {
-    padding: 22px 12px;
-  }
-
-  .admin-top {
-    align-items: start;
-  }
-
-  .admin-top>span {
-    display: none;
-  }
-
-  .admin-stats {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .admin-toolbar {
-    align-items: stretch; flex-direction: column;
-  }
-
-  .admin-toolbar input {
-    width: 100%; min-width: 0;
-  }
-
-  .admin-toolbar select {
-    width: 100%; min-width: 0;
-  }
-
-  .admin-form>div {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-form .form-wide {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-bars {
-    gap: 6px;
-  }
-
   .legal-wrap h1 {
     font-size: 2rem;
   }
@@ -745,7 +681,6 @@
 @media(max-width:720px) {
   .planner-v2 .workspace.planner-map-layout { display: block; }
   .planner-v2 .google-itinerary-map { height: 48dvh; min-height: 340px; }
-  .google-map-footer { padding: 10px 12px; }
   .google-map-canvas { min-height: 220px; }
   .planner-chat-dock { right: 12px; bottom: 12px; }
 }

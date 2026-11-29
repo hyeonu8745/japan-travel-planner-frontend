@@ -83,7 +83,7 @@ export default function HomePage() {
                   {otherCities.map(city => <option key={city.code} value={city.code}>{city.label}</option>)}
                 </select>}
               </div>}
-              <button className="postcard-start">일본 여행 계획 세우기　→</button>
+              <button className="postcard-start">일본 여행 계획 세우기 →</button>
               <details className="postcard-request"><summary>여행 요청 미리 적기</summary>
                 <input aria-label="여행 요청" value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={1000} placeholder="예: 골목 산책과 로컬 맛집 위주로" />
                 <div className="tabi-examples">{SUGGESTIONS.map(text => <button key={text} type="button" onClick={() => setPrompt(text)}>{text}</button>)}</div>

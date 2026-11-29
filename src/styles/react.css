@@ -1186,22 +1186,6 @@ button:disabled { cursor: not-allowed; }
 
 .google-map-message { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; padding: 28px; background: #eef5f8; color: #536477; text-align: center; font-size: .8rem; line-height: 1.8; }
 
-.google-map-footer { flex-shrink: 0; background: #fff; border-top: 1px solid var(--l); padding: 12px 18px; }
-
-.google-map-footer > b { font-size: .8rem; }
-
-.google-map-footer p { margin: 7px 0 0; color: var(--m); font-size: .65rem; line-height: 1.6; }
-
-.google-map-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: .65rem; }
-
-.google-map-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: #07182d; }
-
-.google-map-legend .hotel::before { background: #287365; }
-
-.google-map-legend .lunch::before { background: #27a9dc; }
-
-.google-map-legend .dinner::before { background: #7560a8; }
-
 .google-trip-pin { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 4px; cursor: help; }
 
 .google-trip-pin > b { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 5px; border: 2px solid #fff; background: var(--pin-color); color: #fff; box-shadow: 0 2px 5px #07182d44; font: 700 13px sans-serif; }

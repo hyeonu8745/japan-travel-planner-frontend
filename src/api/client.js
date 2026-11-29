@@ -1,6 +1,6 @@
 import { clearAuth, getSession, removeLegacyAuth, saveAuth } from "../auth/token.js";
 
-const BASE_URL = import.meta.env?.VITE_API_BASE_URL ?? "";
+const BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 const AUTH_ENDPOINTS = new Set(["/api/auth/login", "/api/auth/refresh", "/api/auth/logout"]);
 const RELOGIN = "다시 로그인해주세요.";
 let refreshFlight;

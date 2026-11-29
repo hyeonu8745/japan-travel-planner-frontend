@@ -8,8 +8,6 @@ import { Link, useParams } from 'react-router-dom';
 import { getTrip } from '../api/trips';
 import { createPoster, getLatestPoster, getPosterImage, getItineraryBudget } from '../api/itineraryExtras';
 import { HAS_ITINERARY } from '../utils/tripStatus';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import '../styles/api1012.css';
 import '../styles/posterViewer.css';
 import '../styles/postcardStudio.css';
@@ -119,7 +117,11 @@ export default function PosterPage() {
     const total = covers.length + itinerary.days.length;
     setPdfProgress({ current: 0, total });
     try {
-      await document.fonts.ready;
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+        document.fonts.ready,
+      ]);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       let completed = 0;

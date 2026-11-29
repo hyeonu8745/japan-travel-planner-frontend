@@ -1,16 +1,18 @@
-# React + Vite
+# TabiMate 프론트엔드
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React와 Vite 기반 일본 여행 플래너입니다.
 
-Currently, two official plugins are available:
+## 실행과 검사
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`npm ci`로 설치한 뒤 `npm run dev`로 실행합니다. `npm run lint`로 코드 검사를, `node --test tests/*.test.mjs`로 테스트를 실행합니다. `npm run build`는 배포 파일을 `dist`에 생성합니다.
 
-## React Compiler
+## Cloudflare Pages 배포
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Pages 프로젝트에 프론트 저장소와 실제 배포 브랜치를 연결합니다. 저장소 루트를 기준으로 빌드 명령은 `npm run build`, 출력 디렉터리는 `dist`입니다. Node 버전은 `.node-version`에 맞춥니다.
+2. Pages 빌드 환경 변수에 `VITE_API_BASE_URL`과 `VITE_GOOGLE_MAPS_API_KEY`를 설정합니다. 로컬에서 운영 빌드를 시험할 때는 `.env.production.example`을 `.env.production.local`로 복사해 실제 값으로 교체합니다. 환경 변수가 바뀌면 다시 빌드합니다.
+   - API 값은 백엔드의 HTTPS 주소입니다. 요청 경로에 이미 `/api`가 들어가므로 예시는 `https://api.example.com`입니다. 같은 출처에서 `/api`를 백엔드로 전달하도록 구성한 경우에만 빈 값으로 둡니다.
+   - 지도 값은 Maps JavaScript API용 브라우저 키입니다. Google Cloud의 웹사이트 제한에 실제 프론트 주소를 등록합니다. Vite 환경 변수는 브라우저에서 볼 수 있습니다.
+3. 도메인이 정해지면 Pages 프로젝트의 **Custom domains**에서 먼저 등록하고 안내에 따라 DNS를 연결합니다. 프론트가 `https://www.example.com`이면 API는 `https://api.example.com`처럼 같은 사이트의 HTTPS 주소로 구성합니다. 백엔드 CORS에는 프론트의 정확한 출처와 쿠키 허용 설정이 필요합니다. `pages.dev` 미리보기와 다른 사이트의 API를 조합하면 현재 `SameSite=Lax` 갱신 쿠키가 전송되지 않습니다.
+4. 연결 후 `/guide`와 로그인한 플래너 URL을 직접 새로고침하고 로그인 유지·로그아웃·지도 표시를 확인합니다. 최상위 `404.html`이 없는 이 프로젝트에서는 Pages가 클라이언트 경로 요청을 `index.html`로 연결합니다.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+[사용자 도메인 연결](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Pages의 SPA 경로 처리](https://developers.cloudflare.com/pages/configuration/serving-pages/)
