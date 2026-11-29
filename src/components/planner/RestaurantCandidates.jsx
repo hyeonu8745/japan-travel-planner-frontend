@@ -15,15 +15,17 @@ export default function RestaurantCandidates({
   replacingId,
   onReplace,
   onClose,
+  finder,
   visitDate,
 }) {
   const [selected, setSelected] = useState(null);
+  const kindLabel = data?.type === "CAFE" ? "카페" : "식당";
   const current = data?.candidates?.find((candidate) => candidate.id === selected);
   if (current && !loading) return <section className="detail restaurant-candidates-panel"><div className="body">
-    <button type="button" className="back-to-day" onClick={() => setSelected(null)}>← 식당 후보로</button>
+    <button type="button" className="back-to-day" onClick={() => setSelected(null)}>← {kindLabel} 후보로</button>
     {error && <p className="candidate-state error" role="alert">{error}</p>}
     <RestaurantDetails restaurantId={current.id} fallbackName={current.name} nameKo={current.nameKo} genreLabels={current.genreLabels} visitDate={visitDate}>
-      <button type="button" className="tabi-button tabi-button-primary tabi-button-wide" disabled={replacingId != null} onClick={() => onReplace(current.id)}>{replacingId === current.id ? "교체하는 중..." : "이 식당으로 교체"}</button>
+      <button type="button" className="tabi-button tabi-button-primary tabi-button-wide" disabled={replacingId != null} onClick={() => onReplace(current.id)}>{replacingId === current.id ? "교체하는 중..." : `이 ${kindLabel}로 교체`}</button>
     </RestaurantDetails>
   </div></section>;
   return (
@@ -31,20 +33,21 @@ export default function RestaurantCandidates({
       <header>
         <div>
           <small>RESTAURANT CANDIDATES</small>
-          <h2>다른 식당 보기</h2>
+          <h2>{data?.type==="CAFE"?"다른 카페 보기":"다른 식당 보기"}</h2>
         </div>
 
         <button type="button" className="tabi-button candidate-close" aria-label="식당 후보 닫기" onClick={onClose}>
           ×
         </button>
       </header>
+      {finder}
 
       {loading && <p className="candidate-state">후보 식당을 찾고 있어요...</p>}
 
       {error && <p className="candidate-state error" role="alert">{error}</p>}
 
       {!loading && !error && data?.candidates?.length === 0 && (
-        <p className="candidate-state">조건에 맞는 다른 식당이 없어요.</p>
+        <p className="candidate-state">조건에 맞는 다른 {kindLabel} 후보가 없어요.</p>
       )}
 
       {data?.candidates?.length > 0 && (
@@ -119,7 +122,7 @@ export default function RestaurantCandidates({
               >
                 {replacingId === candidate.id
                   ? "교체하는 중..."
-                  : "이 식당으로 교체"}
+                  : `이 ${kindLabel}로 교체`}
               </button>
               </div>
             </article>

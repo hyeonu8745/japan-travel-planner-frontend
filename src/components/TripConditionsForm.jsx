@@ -1,4 +1,9 @@
-import { useId, useState } from "react";
+import { validateStays } from "../utils/stays";
+import { INTEREST_LABELS } from "../utils/tripOptions";
+import TasteFields, { Choices } from "./TasteFields";
+
+import "./tripExtensions.css";
+import { lazy, Suspense, useId, useState } from "react";
 import useRegions from "../hooks/useRegions";
 import { changeRegion, changeBaseCity, toggleDayTrip, validateDestination, shortTrip } from "../utils/regionSelection";
 import PanelIcon from "./planner/PanelIcon";
@@ -8,14 +13,9 @@ import { ATTRACTION_SCOPE, RESTAURANT_SCOPE } from "../utils/serviceScope";
 import { flightRequestFields, normalizeFlightTime } from "../utils/airportTransfers";
 import "../styles/airportTransfers.css";
 
-const errorStyle = { color: "#d64545", fontSize: "0.78rem", margin: "0 0 8px" };
+const StayFields = lazy(()=>import("./StayFields"));
 
-const INTEREST_OPTIONS = [
-  { value: "FOOD", label: "현지 음식" },
-  { value: "TRADITIONAL", label: "전통 명소" },
-  { value: "SHOPPING", label: "쇼핑" },
-  { value: "NIGHT_VIEW", label: "야경" },
-];
+const errorStyle = { color: "#d64545", fontSize: "0.78rem", margin: "0 0 8px" };
 
 /** 오늘 날짜를 YYYY-MM-DD로 (날짜 선택의 최소값) */
 function todayString() {
@@ -36,7 +36,10 @@ export default function TripConditionsForm({
   variant = "default",
   onCancel,
 }) {
-  const [values, setValues] = useState(() => tripFormValues(initialValues));
+  const [values, setValues] = useState(() => {
+    const v=tripFormValues(initialValues);
+    return v.stays.length?{...v,dayTripCities:v.stays[0].dayTripCities}:v;
+  });
   const paceHintId = useId();
   const catalogue = useRegions();
   const region = catalogue.regions.find((item) => item.code === values.region);
@@ -44,8 +47,10 @@ export default function TripConditionsForm({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const update = (field) => (e) =>
-    setValues(previous => ({ ...previous, [field]: e.target.value }));
+  const update = field => event => {
+    const value = event.target.value;
+    setValues(previous => ({ ...previous, [field]: value }));
+  };
 
   const toggleInterest = (interest) => {
     const selected = values.interests.includes(interest)
@@ -59,9 +64,12 @@ export default function TripConditionsForm({
     setError("");
     setLoading(true);
     try {
-      validateDestination(values, catalogue.regions);
+      const stays = values.stays.map((s,i,list)=>({...s,...(i===0?{city:values.baseCity,name:values.accommodationName,address:values.accommodationAddress,dayTripCities:values.dayTripCities}:{}),checkIn:i===0?values.startDate:list[i-1].checkOut,checkOut:i===list.length-1?values.endDate:s.checkOut}));
+      validateStays(stays,catalogue.regions,values.startDate,values.endDate);
+      validateDestination({...values,stays}, catalogue.regions);
       await onSubmit({
         ...values,
+        stays, dayTripCities: stays.length ? [] : values.dayTripCities,
         ...flightRequestFields(values),
         travelers: Number(values.travelers),
         budget: Number(values.budget),
@@ -188,7 +196,8 @@ export default function TripConditionsForm({
         />
       </label>
   ];
-  const flights = <section className="trip-flight-section profile-form-group"><h3><PanelIcon name="TRANSIT"/>공항과 비행기 시각 <span>선택</span></h3><p className="trip-flight-note">일본 현지 시각으로 입력해주세요. 비행기 시각을 입력하면 공항 이동과 숙소에 짐을 맡기고 찾는 흐름을 일정에 반영해요.</p><div className="trip-flight-grid">{[{key:'arrival',label:'도착',time:'비행기 도착 시각'},{key:'departure',label:'출발',time:'비행기 출발 시각'}].map(flight => <div className="trip-flight-pair" key={flight.key}><label>{flight.label} 공항<select aria-label={`${flight.label} 공항`} disabled={loading || !region} value={values[`${flight.key}Airport`]} onChange={update(`${flight.key}Airport`)}><option value="">선택 안 함</option>{region?.airports.map((airport) => <option key={airport.code} value={airport.code}>{airport.label} ({airport.code})</option>)}</select></label><label>{flight.time}<input disabled={loading} type="text" inputMode="numeric" maxLength={5} placeholder="예: 09:30" aria-describedby="flight-time-format" value={values[`${flight.key}FlightTime`]} onChange={update(`${flight.key}FlightTime`)} onBlur={()=>setValues(previous=>({...previous,[`${flight.key}FlightTime`]:normalizeFlightTime(previous[`${flight.key}FlightTime`])}))}/></label></div>)}</div><p className="trip-flight-note">공항만 선택하고 시각은 비워둬도 돼요. 이동 시간은 대표값을 사용한 예상치예요.</p><p className="trip-flight-note" id="flight-time-format">24시간제로 입력해주세요. 예: 09:30 또는 0930</p></section>;
+  const departureRegion = catalogue.regions.find(r=>r.cities.some(c=>c.code===values.stays.at(-1)?.city)) || region;
+  const flights = <section className="trip-flight-section profile-form-group"><h3><PanelIcon name="TRANSIT"/>공항과 비행기 시각 <span>선택</span></h3><p className="trip-flight-note">일본 현지 시각으로 입력해주세요. 비행기 시각을 입력하면 공항 이동과 숙소에 짐을 맡기고 찾는 흐름을 일정에 반영해요.</p><div className="trip-flight-grid">{[{key:'arrival',label:'도착',time:'비행기 도착 시각'},{key:'departure',label:'출발',time:'비행기 출발 시각'}].map(flight => <div className="trip-flight-pair" key={flight.key}><label>{flight.label} 공항<select aria-label={`${flight.label} 공항`} disabled={loading || !region} value={values[`${flight.key}Airport`]} onChange={update(`${flight.key}Airport`)}><option value="">선택 안 함</option>{(flight.key==="departure"?departureRegion:region)?.airports.map((airport) => <option key={airport.code} value={airport.code}>{airport.label} ({airport.code})</option>)}</select></label><label>{flight.time}<input disabled={loading} type="text" inputMode="numeric" maxLength={5} placeholder="예: 09:30" aria-describedby="flight-time-format" value={values[`${flight.key}FlightTime`]} onChange={update(`${flight.key}FlightTime`)} onBlur={()=>setValues(previous=>({...previous,[`${flight.key}FlightTime`]:normalizeFlightTime(previous[`${flight.key}FlightTime`])}))}/></label></div>)}</div><p className="trip-flight-note">공항만 선택하고 시각은 비워둬도 돼요. 이동 시간은 대표값을 사용한 예상치예요.</p><p className="trip-flight-note" id="flight-time-format">24시간제로 입력해주세요. 예: 09:30 또는 0930</p></section>;
   const regionPicker = <section className="destination-section profile-form-group">
     <h3><PanelIcon name="pin" />여행할 권역</h3>
     {catalogue.loading && <p role="status">권역과 도시를 불러오고 있어요…</p>}
@@ -224,15 +233,15 @@ export default function TripConditionsForm({
       <fieldset className="trip-interest-options">
         <legend>관심사</legend>
         <div className="trip-interest-list">
-        {INTEREST_OPTIONS.map((option) => (
-          <label key={option.value}>
+        {Object.entries(INTEREST_LABELS).map(([value,label]) => (
+          <label key={value}>
             <input
             disabled={loading}
               type="checkbox"
-              checked={values.interests.includes(option.value)}
-              onChange={() => toggleInterest(option.value)}
+              checked={values.interests.includes(value)}
+              onChange={() => toggleInterest(value)}
             />{" "}
-            {option.label}
+            {label}
           </label>
         ))}
         </div>
@@ -240,6 +249,9 @@ export default function TripConditionsForm({
 
 
   );
+  const tasteFields=<TasteFields values={values} disabled={loading} tripId={initialValues?.id} updateTaste={(k,v)=>setValues(prev=>({...prev,taste:{...prev.taste,[k]:v}}))}>{interests}</TasteFields>;
+  const stayFields=<Suspense fallback={null}><StayFields values={values} regions={catalogue.regions} saved={initialValues?.stays} setValues={setValues} disabled={loading}/></Suspense>;
+  const transit=values.transportMode==="PUBLIC_TRANSIT" && <Choices label="대중교통 경로 선호" options={[[ "ANY","상관없음"],["RAIL","전철 우선"],["BUS","버스 우선"]]} value={values.transitPreference} onChange={value=>setValues(prev=>({...prev,transitPreference:value}))}/>;
   return (
     <form className={'conditions-form setup-form' + (variant === 'planner' ? ' profile-form' : '')} onSubmit={handleSubmit}>
       <Fields className="conditions-fields" {...(variant === "planner" ? {} : { disabled: loading })}>
@@ -248,12 +260,12 @@ export default function TripConditionsForm({
           <div className="profile-form-body">
             <div className="profile-scope"><PanelIcon name="pin"/><div><p>{ATTRACTION_SCOPE}</p><p>{RESTAURANT_SCOPE}</p></div></div>
             <section className="profile-form-group"><h3><PanelIcon name="calendar"/>일정과 예산</h3><div className="profile-field-grid">{controls.slice(0, 4)}</div></section>
-            <section className="profile-form-group"><h3><PanelIcon name="TRANSIT"/>여행 방식</h3><div className="profile-field-grid travel-method-fields">{controls.slice(4, 6)}</div></section>
+            <section className="profile-form-group"><h3><PanelIcon name="TRANSIT"/>여행 방식</h3><div className="profile-field-grid travel-method-fields">{controls.slice(4, 6)}</div>{transit}</section>
             {regionPicker}
             {flights}
             <section className="profile-form-group"><h3><PanelIcon name="bed"/>숙소</h3><div className="profile-field-grid">{cityPicker}{controls.slice(6, 8)}</div></section>
-            {dayTripPicker}
-            <section className="profile-form-group profile-interests"><h3><PanelIcon name="heart"/>관심사와 참고 사항</h3>{interests}<div className="profile-field-grid">{controls.slice(8)}</div></section>
+            {dayTripPicker}{stayFields}
+            <section className="profile-form-group profile-interests"><h3><PanelIcon name="heart"/>관심사와 참고 사항</h3>{tasteFields}<div className="profile-field-grid">{controls.slice(8)}</div></section>
             {error && <p className="profile-form-error" role="alert">{error}</p>}
           </div>
         ) : (
@@ -266,12 +278,12 @@ export default function TripConditionsForm({
               <h2>여행지와 숙소</h2>
               {regionPicker}{flights}
               <section className="destination-section"><h3>숙소</h3><div className="form-grid">{cityPicker}{controls.slice(6, 8)}</div></section>
-              {dayTripPicker}
+              {dayTripPicker}{stayFields}
             </section>
             <section id="setup-preferences" className="setup-group">
               <h2>여행 취향</h2>
-              <div className="form-grid travel-method-fields">{controls.slice(4, 6)}</div>
-              {interests}{controls.slice(8)}
+              <div className="form-grid travel-method-fields">{controls.slice(4, 6)}</div>{transit}
+              {tasteFields}{controls.slice(8)}
             </section>
             <p className="setup-edit-note">저장한 뒤에도 플래너의 ‘여행 조건’에서 수정할 수 있어요.</p>
             {error && <p style={errorStyle} role="alert">{error}</p>}

@@ -1,3 +1,4 @@
+import useTripResource from "../hooks/useTripResource";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DayPage from "../components/DayPage";
 import { getItinerary } from "../api/itinerary";
@@ -37,10 +38,14 @@ function PosterImage({ tripId, posterId, page, onReady }) {
 
 export default function PosterPage() {
   const { tripId } = useParams();
-  const [itinerary, setItinerary] = useState(null);
-  const [budget, setBudget] = useState(null);
-  useEffect(() => { let active = true; getItineraryBudget(tripId).then(value => { if (active) setBudget(value); }).catch(() => { if (active) setBudget(null); }); return () => { active = false; }; }, [tripId]);
-  useEffect(() => { let active = true; getItinerary(tripId).then(value => { if (active) setItinerary(value); }).catch(() => { if (active) setItinerary(null); }); return () => { active = false; }; }, [tripId]);
+  return <TripPoster key={tripId} tripId={tripId} />;
+}
+
+function TripPoster({ tripId }) {
+  const loadItinerary = useCallback(options => getItinerary(tripId, options), [tripId]);
+  const loadBudget = useCallback(options => getItineraryBudget(tripId, options), [tripId]);
+  const { data: itinerary } = useTripResource(tripId, loadItinerary, true);
+  const { data: budget, loading: budgetLoading } = useTripResource(tripId, loadBudget, true);
   const [trip, setTrip] = useState(null), [poster, setPoster] = useState(null);
   const [loading, setLoading] = useState(true), [creating, setCreating] = useState(false), [printing, setPrinting] = useState(false);
   const [error, setError] = useState(''), [retry, setRetry] = useState(0), [images, setImages] = useState({});
@@ -65,7 +70,7 @@ export default function PosterPage() {
   const pageState = page => page.status === 'DONE' ? '준비 완료' : page.status === 'FAILED' || poster?.status === 'FAILED' ? '생성 실패' : '그리는 중';
   const download = () => { if (!currentImage?.url) return; const a = document.createElement('a'); a.href = currentImage.url; a.download = `tabimate-poster-${current.pageNo}.png`; document.body.append(a); a.click(); a.remove(); };
   const imageReady = useCallback((identity, image) => setImages((previous) => {
-    if (previous[identity] === image) return previous;
+    if ((previous[identity] ?? null) === image) return previous;
     const next = { ...previous }; if (image) next[identity] = image; else delete next[identity]; return next;
   }), []);
   useEffect(() => {
@@ -73,7 +78,7 @@ export default function PosterPage() {
     Promise.resolve().then(async () => {
       if (controller.signal.aborted) return;
       setLoading(true); setError(''); setPoster(null); setTrip(null); setStyle('WATERCOLOR'); setCharacter('');
-      const [t, p] = await Promise.allSettled([getTrip(tripId), getLatestPoster(tripId, { signal: controller.signal })]);
+      const [t, p] = await Promise.allSettled([getTrip(tripId, { signal: controller.signal }), getLatestPoster(tripId, { signal: controller.signal })]);
       if (controller.signal.aborted || request !== epoch.current) return;
       if (t.status === 'fulfilled') setTrip(t.value); else setError(t.reason.message);
       if (p.status === 'fulfilled') { setPoster(p.value); setStyle(STYLES.some(option => option.value === p.value?.style) ? p.value.style : 'WATERCOLOR'); setCharacter(p.value?.character ?? ''); } else if (p.reason.status !== 404) setError(p.reason.message);
@@ -108,10 +113,11 @@ export default function PosterPage() {
   const covers = serverPages.filter(page => page.kind === 'COVER');
   const coverImages = covers.map(page => images[`${poster.id}:${page.pageNo}`]);
   const decorationImage = decoration && images[`${poster.id}:${decoration.pageNo}`];
-  const canPrint = Boolean(itinerary?.days?.length && covers.length && covers.every((page, index) => page.status === 'DONE' && coverImages[index]?.blob) && poster?.status !== 'GENERATING' && (!decoration || decoration.status === 'FAILED' || decorationImage?.url || decorationImage?.error));
+  const canPrint = Boolean(!budgetLoading && !creating && itinerary?.days?.length && covers.length && covers.every((page, index) => page.status === 'DONE' && coverImages[index]?.blob) && poster?.status !== 'GENERATING' && (!decoration || decoration.status === 'FAILED' || decorationImage?.url || decorationImage?.error));
   const print = async () => {
     if (pdfBusyRef.current || !canPrint) return;
     pdfBusyRef.current = true;
+    const request = epoch.current;
     setPrinting(true);
     setError('');
     const total = covers.length + itinerary.days.length;
@@ -123,11 +129,13 @@ export default function PosterPage() {
         document.fonts.ready,
       ]);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (request !== epoch.current) return;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       let completed = 0;
       for (const image of coverImages) {
         if (completed) pdf.addPage();
         const bytes = new Uint8Array(await image.blob.arrayBuffer());
+        if (request !== epoch.current) return;
         pdf.addImage(bytes, undefined, 0, 0, 210, 297);
         setPdfProgress({ current: ++completed, total });
       }
@@ -135,6 +143,7 @@ export default function PosterPage() {
       if (dayNodes.length !== itinerary.days.length) throw new Error('일정표를 준비하지 못했어요. 다시 시도해주세요.');
       for (const node of dayNodes) {
         const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        if (request !== epoch.current) return;
         pdf.addPage();
         pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
         setPdfProgress({ current: ++completed, total });
@@ -164,7 +173,7 @@ export default function PosterPage() {
       <div className="poster-character-field"><label htmlFor="poster-character">캐릭터 <span>(선택)</span></label><div className="poster-character-input"><input id="poster-character" type="text" value={character} maxLength={50} disabled={optionsDisabled} placeholder="예) 안경 쓴 회색 고양이" aria-describedby="poster-character-help" onChange={event => setCharacter(event.target.value)}/><span>{character.length}/50</span></div><p id="poster-character-help">기존 캐릭터 이름 대신 생김새를 설명해주세요. 비워두면 AI가 자유롭게 그려요.</p></div>
     </div>
     </details>
-    <div className="poster-controls"><div className="poster-primary-controls"><button className="poster-create" type="button" disabled={loading || creating || !HAS_ITINERARY.includes(trip?.status) || poster?.status === 'GENERATING' || poster?.remainingToday === 0} onClick={generate}><PanelIcon name="pin"/>{creating ? '요청 중…' : poster?.status === 'GENERATING' ? '포스터 만드는 중…' : poster ? '포스터 다시 만들기' : '포스터 만들기'}</button><span className="poster-remaining">{poster?.remainingToday != null ? `남은 횟수 ${poster.remainingToday}회 · 24시간에 3회` : '24시간에 3회까지 · 남은 횟수는 생성 후 표시돼요'}</span></div><button type="button" className="poster-print" disabled={!canPrint || printing} onClick={print}><PanelIcon name="card"/>{printing ? `PDF 만드는 중… (${pdfProgress.current}/${pdfProgress.total})` : 'PDF로 저장 (전체)'}</button></div>
+    <div className="poster-controls"><div className="poster-primary-controls"><button className="poster-create" type="button" disabled={printing || loading || creating || !HAS_ITINERARY.includes(trip?.status) || poster?.status === 'GENERATING' || poster?.remainingToday === 0} onClick={generate}><PanelIcon name="pin"/>{creating ? '요청 중…' : poster?.status === 'GENERATING' ? '포스터 만드는 중…' : poster ? '포스터 다시 만들기' : '포스터 만들기'}</button><span className="poster-remaining">{poster?.remainingToday != null ? `남은 횟수 ${poster.remainingToday}회 · 24시간에 3회` : '24시간에 3회까지 · 남은 횟수는 생성 후 표시돼요'}</span></div><button type="button" className="poster-print" disabled={!canPrint || printing} onClick={print}><PanelIcon name="card"/>{printing ? `PDF 만드는 중… (${pdfProgress.current}/${pdfProgress.total})` : 'PDF로 저장 (전체)'}</button></div>
     {!loading && trip && !HAS_ITINERARY.includes(trip.status) && <p>일정을 먼저 만들어주세요.</p>}
 
     {poster?.stale && <p className="poster-notice poster-stale">일정이 바뀌었어요. 포스터를 다시 만들까요?</p>}
@@ -184,9 +193,9 @@ export default function PosterPage() {
       </section>
       <aside className="poster-collection" aria-label="포스터 구성"><header><h2>포스터 구성</h2><span>{pages.length}장</span></header><div className="poster-thumbnail-list">{pages.map((page, index) => { const image = images[`${poster.id}:${page.pageNo}`]; return <button type="button" key={page.key} className={`poster-thumbnail${page.key === current.key ? ' is-selected' : ''}`} aria-pressed={page.key === current.key} onClick={() => setSelected(page.key)}><span className="poster-thumbnail-art">{page.kind === "DAY" ? backgroundUrl ? <img src={backgroundUrl} alt="" /> : <span>상세 일정표</span> : image?.url ? <img src={image.url} alt=""/> : <PanelIcon name="pin"/>}</span><span className="poster-thumbnail-copy"><small>{String(index + 1).padStart(2,'0')}</small><b>{pageTitle(page)}</b><span className={page.status === 'DONE' ? 'is-done' : pageState(page) === '생성 실패' ? 'is-failed' : ''}>{pageState(page)}</span></span><span className="poster-thumbnail-arrow">›</span></button>; })}</div><p className="poster-collection-note">지도 다음 장부터는 하루씩 상세 일정표예요. PDF로 저장하면 전부 한 파일로 받아져요.</p></aside>
     </div>}
-    <div className="poster-pdf-pages" ref={pdfPagesRef} aria-hidden="true">
+    {printing && <div className="poster-pdf-pages" ref={pdfPagesRef} aria-hidden="true">
       {itinerary?.days?.map((day, index) => <div className="poster-pdf-page" key={day.dayNumber}><DayPage day={day} title={trip?.title} pageNo={covers.length + index + 1} backgroundUrl={backgroundUrl} budget={budget} isFirst={index === 0} isLast={index === itinerary.days.length - 1} /></div>)}
-    </div>
+    </div>}
     <p className="poster-notice">AI가 그린 그림이라 글자나 그림이 일정과 조금 다를 수 있어요. 정확한 시각·장소는 일정 화면을 기준으로 해 주세요.</p>
     <dialog ref={zoomDialog} className="poster-zoom" aria-label="포스터 크게 보기"><div className="poster-zoom-toolbar"><b>{current?.pageNo}장 · {current && pageTitle(current)}</b><button type="button" onClick={() => zoomDialog.current.close()} autoFocus>닫기 ×</button></div>{currentImage?.url && <img src={currentImage.url} alt={`${current.pageNo}장 ${pageTitle(current)}`}/>}</dialog>
   </main></div>;

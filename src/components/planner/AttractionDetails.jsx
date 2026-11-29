@@ -8,7 +8,7 @@ import ReviewInsights, { ReviewFindings } from "./ReviewInsights";
 
 const WEEKDAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
-function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPhoto, photoAlt, navigation }) {
+export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPhoto, photoAlt, navigation }) {
   const [state, setState] = useState({ loading: true, uri: null, error: "" });
   const frameRef = useRef(null);
   useEffect(() => {

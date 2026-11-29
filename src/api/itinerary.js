@@ -28,8 +28,8 @@ export function generateItinerary(tripId) {
 }
 
 /** 가장 최근 버전 일정 조회 */
-export function getItinerary(tripId) {
-  return apiRequest(`/api/trips/${tripId}/itinerary`);
+export function getItinerary(tripId, options) {
+  return apiRequest(`/api/trips/${tripId}/itinerary`, options);
 }
 
 /** 점심/저녁 식당 후보 조회 */

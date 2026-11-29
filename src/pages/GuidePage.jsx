@@ -7,22 +7,42 @@ import { ATTRACTION_SCOPE } from "../utils/serviceScope";
 import "../styles/postcardGuide.css";
 
 const steps = [
-  ["여행 조건 입력", "권역과 숙소 도시를 고르고, 날짜·인원·예산·공항·비행기 시각을 적어요. 가고 싶은 근처 도시가 있으면 당일치기로 최대 3곳 고를 수 있어요.", "첫날과 마지막 날은 숙소 도시에서 보내요. 당일치기는 그 사이 날에 들어가요."],
-  ["취향 대화", "채팅으로 먹고 싶은 것, 피하고 싶은 음식, 알레르기, 걷는 게 힘든지 같은 것을 편하게 말해 주세요. 두세 번 대화하면 일정을 만들 준비가 돼요."],
-  ["일정 만들기", "하루마다 관광지, 점심, 쉬는 시간 카페, 저녁이 시간 순서대로 짜여요. 장소마다 고른 이유가 칩으로 붙어요. 예를 들면 대표 명소, 관심사, 걸어서 5분이에요."],
-  ["마음대로 고치기", ["버튼으로 바꾸기, 빼기, 순서 바꾸기, 추가하기", "채팅으로 말하기 (예: 3일차 점심 라멘으로 바꿔 줘)", "비가 오는 날은 실내 대안 보기", "고칠 때마다 버전이 남아서 언제든 예전 일정으로 되돌릴 수 있어요"]],
-  ["이동 확인", "구간마다 걷는 시간이나 대중교통 경로(탈 역, 노선, 갈아타는 역)가 나오고, Google 지도 길찾기로 바로 이어져요."],
-  ["비용 확인", "플래너 상단에서 ‘식비·교통비’를 누르세요. 먼저 여행 전체 예상 금액을 보고, 날짜별 식비를 펼쳐 각 끼니의 예산을 확인하세요. 교통비에는 1일권과 당일치기 왕복 비용도 반영돼요."],
-  ["포스터와 인쇄용 일정표", "여행 지도 포스터를 그려 드리고, 상세 일정표는 인쇄하거나 PDF로 저장할 수 있어요."],
-];
-const examples = [
-  [["conditions", "간사이 권역을 고른 뒤 도착·출발 공항과 비행기 시각을 입력해요."]],
-  [["preferences", "채팅에 원하는 분위기를 말하면 ‘파악한 취향’에서 반영된 내용을 볼 수 있어요."]],
-  [["generating", "일정을 요청하면 생성 진행 상황이 표시돼요."], ["day", "완성된 일정에서 날짜별 방문 순서와 이동 시간을 확인해요."], ["place", "장소의 ‘상세 보기’에서 방문 시각과 체류 시간을 확인해요."]],
-  [["choices", "채팅으로 ‘2일차 점심 초밥 먹을래’라고 말하고 후보를 골라요."], ["changed", "선택한 식당과 다시 계산한 시간이 채팅에 표시돼요."]],
-  [["route", "일정표에서 장소나 대중교통 이동 카드를 누르면 해당 구간이 지도에 강조돼요."]],
-  [["budget-overview", "예상 식비와 교통비를 각각 확인하고, 아래 ‘식비 + 교통비’에서 일행 전체의 예상 합계를 보세요."]],
-  [["poster", "스타일과 캐릭터를 정해 포스터를 만들고, 생성이 끝나면 ‘PDF로 저장 (전체)’를 눌러요."]],
+  {
+    title: "여행 조건 입력",
+    content: "권역과 숙소 도시를 고르고, 날짜·인원·예산·공항·비행기 시각을 적어요. 가고 싶은 근처 도시가 있으면 당일치기로 최대 3곳 고를 수 있어요.",
+    note: "첫날과 마지막 날은 숙소 도시에서 보내요. 당일치기는 그 사이 날에 들어가요.",
+    images: [["conditions", "간사이 권역을 고른 뒤 도착·출발 공항과 비행기 시각을 입력해요."]],
+  },
+  {
+    title: "취향 대화",
+    content: "채팅으로 먹고 싶은 것, 피하고 싶은 음식, 알레르기, 걷는 게 힘든지 같은 것을 편하게 말해 주세요. 두세 번 대화하면 일정을 만들 준비가 돼요.",
+    images: [["preferences", "채팅에 원하는 분위기를 말하면 ‘파악한 취향’에서 반영된 내용을 볼 수 있어요."]],
+  },
+  {
+    title: "일정 만들기",
+    content: "하루마다 관광지, 점심, 쉬는 시간 카페, 저녁이 시간 순서대로 짜여요. 장소마다 고른 이유가 칩으로 붙어요. 예를 들면 대표 명소, 관심사, 걸어서 5분이에요.",
+    images: [["generating", "일정을 요청하면 생성 진행 상황이 표시돼요."], ["day", "완성된 일정에서 날짜별 방문 순서와 이동 시간을 확인해요."], ["place", "장소의 ‘상세 보기’에서 방문 시각과 체류 시간을 확인해요."]],
+  },
+  {
+    title: "마음대로 고치기",
+    content: ["버튼으로 바꾸기, 빼기, 순서 바꾸기, 추가하기", "채팅으로 말하기 (예: 3일차 점심 라멘으로 바꿔 줘)", "비가 오는 날은 실내 대안 보기", "고칠 때마다 버전이 남아서 언제든 예전 일정으로 되돌릴 수 있어요"],
+    images: [["choices", "채팅으로 ‘2일차 점심 초밥 먹을래’라고 말하고 후보를 골라요."], ["changed", "선택한 식당과 다시 계산한 시간이 채팅에 표시돼요."]],
+  },
+  {
+    title: "이동 확인",
+    content: "구간마다 걷는 시간이나 대중교통 경로(탈 역, 노선, 갈아타는 역)가 나오고, Google 지도 길찾기로 바로 이어져요.",
+    images: [["route", "일정표에서 장소나 대중교통 이동 카드를 누르면 해당 구간이 지도에 강조돼요."]],
+  },
+  {
+    title: "비용 확인",
+    content: "플래너 상단에서 ‘식비·교통비’를 누르세요. 먼저 여행 전체 예상 금액을 보고, 날짜별 식비를 펼쳐 각 끼니의 예산을 확인하세요. 교통비에는 1일권과 당일치기 왕복 비용도 반영돼요.",
+    images: [["budget-overview", "예상 식비와 교통비를 각각 확인하고, 아래 ‘식비 + 교통비’에서 일행 전체의 예상 합계를 보세요."]],
+  },
+  {
+    title: "포스터와 인쇄용 일정표",
+    content: "여행 지도 포스터를 그려 드리고, 상세 일정표는 인쇄하거나 PDF로 저장할 수 있어요.",
+    images: [["poster", "스타일과 캐릭터를 정해 포스터를 만들고, 생성이 끝나면 ‘PDF로 저장 (전체)’를 눌러요."]],
+  },
 ];
 const criteria = [
   { name: "관광지", question: "어떤 관광지가 내 일정에 들어가나요?", rules: [
@@ -82,7 +102,7 @@ function RecommendationGuide() {
     <nav aria-label="추천 기준 주제">{criteria.map(({ name }, index) =>
       <button key={name} type="button" aria-pressed={index === selected} onClick={() => select(index)}>{name}</button>
     )}</nav>
-    <section className="criteria-sheet" aria-labelledby="criteria-question">
+    <section key={topic.name} className="criteria-sheet" aria-labelledby="criteria-question">
       <div><h2 id="criteria-question" aria-live="polite">{topic.question}</h2>
         <dl>{topic.rules.map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
       </div>
@@ -111,8 +131,7 @@ const imageLabels = {
 function GuideWalkthrough() {
   const [step, setStep] = useState(0);
   const [shot, setShot] = useState(0);
-  const [title, content, note] = steps[step];
-  const images = examples[step];
+  const { title, content, note, images } = steps[step];
   const current = images[shot];
   function selectStep(index) {
     setStep(index);
@@ -121,12 +140,17 @@ function GuideWalkthrough() {
 
   return <div className="guide-reader">
     <nav aria-label="이용 방법 목차">
-      {steps.map(([name], index) => <button key={name} aria-current={step === index ? "step" : undefined}
+      {steps.map(({ title: name }, index) => <button key={name} aria-current={step === index ? "step" : undefined}
         onClick={() => selectStep(index)}><span>{String(index + 1).padStart(2, "0")}</span>{name}</button>)}
     </nav>
     <section className="guide-leaf" aria-labelledby="guide-step-title">
-      <header><small>{step + 1} / {steps.length}단계</small>
-        <h2 id="guide-step-title" aria-live="polite">{title}</h2></header>
+      <header><div><small>{step + 1} / {steps.length}단계</small>
+        <h2 id="guide-step-title" aria-live="polite">{title}</h2></div>
+        <div className="guide-pager"><button disabled={step === 0} onClick={() => selectStep(step - 1)}>← 이전 단계</button>
+        {step < steps.length - 1 ? <button aria-label={`다음 단계: ${steps[step + 1].title}`} onClick={() => selectStep(step + 1)}>다음 단계 →</button>
+          : <Link to="/trips/new">새 여행 만들기 →</Link>}</div>
+      </header>
+      <div key={title} className="guide-step-body">
       <Content value={content} />
       {note && <aside>{note}</aside>}
       {current && <div className="guide-frame">
@@ -137,9 +161,8 @@ function GuideWalkthrough() {
         <figure><GuideImage src={`/assets/guide/${current[0]}.png`} title={`${title} 예시`} alt={current[1]} />
           <figcaption>{current[1]}</figcaption></figure>
       </div>}
-      <footer><button disabled={step === 0} onClick={() => selectStep(step - 1)}>← 이전 단계</button>
-        {step < steps.length - 1 ? <button onClick={() => selectStep(step + 1)}>{steps[step + 1][0]} →</button>
-          : <Link to="/trips/new">새 여행 만들기 →</Link>}</footer>
+      </div>
+
     </section>
   </div>;
 }

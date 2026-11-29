@@ -8,7 +8,7 @@ export default function TransitRoute({ travel, onSelect, selected = false, desti
     <div className="transit-journey-header">{onSelect ? (
       <button type="button" className="transit-route-select" aria-pressed={selected}
         aria-label={`${destination}까지 대중교통 경로 강조`} onClick={onSelect}>대중교통 이동</button>
-    ) : <b>대중교통 이동</b>}<strong>{travel.minutes}분</strong></div>
+    ) : <b>대중교통 이동</b>}{travel.minutes!=null && <strong>{travel.minutes}분</strong>}</div>
     <div className="transit-journey-body">
       {route.walkToMeters != null && <p className="transit-walk">🚶 승차역까지 도보 {route.walkToMeters.toLocaleString()}m</p>}
       <div className="transit-stop"><span aria-hidden="true">●</span><b>{stationName(route.fromStation, route.fromStationKo)}</b><small>승차</small></div>

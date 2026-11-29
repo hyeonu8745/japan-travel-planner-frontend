@@ -1,7 +1,25 @@
-import PlaceArtwork from "./PlaceArtwork";
+import { useState } from "react";
+import AttractionPhoto from "./AttractionPhoto";
+import { CurrentPhoto } from "./AttractionDetails";
+import { getAttractionDetails,getAttractionPhoto } from "../../api/attractions";
+import useTripResource from "../../hooks/useTripResource";
+import { useCallback } from "react";
 import { MODE_LABELS } from "../../utils/itineraryFormat";
 
 import { displayName } from "../../utils/itineraryPresentation";
+
+function CandidatePhoto({id,name}) {
+  const load=useCallback(options=>getAttractionDetails(id,options),[id]);
+  const result=useTripResource(id,load,true);
+  const [attempt,setAttempt]=useState(0);
+  const expired=useCallback(()=>false,[]);
+  const photo=result.data?.photos?.[0];
+  if(result.loading)return <small>사진을 불러오는 중…</small>;
+  if(result.error)return <button type="button" onClick={result.reload}>{result.error} · 다시 시도</button>;
+  if(!photo)return <small>등록된 사진이 없어요.</small>;
+  return <CurrentPhoto key={attempt} attractionId={id} photo={photo} photoAlt={name} loadPhoto={getAttractionPhoto}
+    onExpired={expired} onReload={()=>{setAttempt(n=>n+1);result.reload();}}/>;
+}
 
 function shiftLabel(minutes) {
   if (minutes == null || minutes === 0) {
@@ -22,8 +40,10 @@ export default function AttractionCandidates({
   replacingId,
   onReplace,
   onClose,
+  finder,
   mode = "replace",
 }) {
+  const [photoId,setPhotoId]=useState(null);
   const adding = mode === "add";
   const title = adding ? "일정에 장소 추가" : data?.night ? "다른 야경 장소 보기" : "다른 관광지 보기";
 
@@ -39,6 +59,7 @@ export default function AttractionCandidates({
           ×
         </button>
       </header>
+      {finder}
 
       {data?.broadened && (
         <div className="candidate-info">
@@ -62,7 +83,7 @@ export default function AttractionCandidates({
             <article key={candidate.id}>
               <div className="candidate-head">
                 <div>
-                  <PlaceArtwork place={candidate} className="candidate-artwork" /><h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
+                  {candidate.photo ? <AttractionPhoto photo={candidate.photo} name={displayName(candidate)}/> : photoId===candidate.id ? <CandidatePhoto id={candidate.id} name={displayName(candidate)}/> : <button className="candidate-photo-placeholder" type="button" onClick={()=>setPhotoId(candidate.id)}>사진 보기</button>}{candidate.mustSee && <em>대표 명소</em>}<h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
 
                   <p>{(candidate.labels ?? []).join(" · ") || "관광지"}</p>
                 </div>

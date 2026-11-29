@@ -18,6 +18,11 @@ export function daySummary(budget, day, isFirst, isLast) {
       if (show && leg) travel.push({ label, minYen: leg.cheapYen, maxYen: leg.fastYen });
     }
   }
+  if (!transport?.rentalCar) {
+    for (const move of transport?.moves ?? []) {
+      if (move.dayNumber === day.dayNumber) travel.push({ label: `숙소 이동 ${move.fromCityLabel} → ${move.toCityLabel}`, minYen: move.fareYen, maxYen: move.fareYen });
+    }
+  }
   const values = [...meals, ...travel];
   const complete = values.length > 0 && values.every(item => Number.isFinite(item.minYen) && Number.isFinite(item.maxYen));
   const total = complete ? { minYen: values.reduce((sum, item) => sum + item.minYen, 0), maxYen: values.reduce((sum, item) => sum + item.maxYen, 0) } : null;

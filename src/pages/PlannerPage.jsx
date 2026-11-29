@@ -1,3 +1,7 @@
+
+import { addPlace,editStop } from "../api/places";
+import { stayOnDay } from "../utils/stays";
+import { tasteChanged,tripFormValues } from "../utils/tripEditing";
 import { dayTripLabel } from "../utils/regionSelection";
 import useTripWeather from "../hooks/useTripWeather";
 import WeatherStrip from "../components/planner/WeatherStrip";
@@ -12,7 +16,7 @@ import useTripExtras from "../hooks/useTripExtras";
 import BudgetPanel from "../components/planner/BudgetPanel";
 import ExcludedRestaurants from "../components/planner/ExcludedRestaurants";
 import "../styles/api1012.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getPreferences } from "../api/chat";
 import {
@@ -38,6 +42,7 @@ import { DELETE_TRIP_MESSAGE, REGENERATE_CONDITIONS_MESSAGE, requiresRegeneratio
 
 import { dayZonesLabel, displayName, retainedSelection } from "../utils/itineraryPresentation";
 
+const DirectPlace = lazy(()=>import("../components/planner/DirectPlace"));
 const CLOSED_CANDIDATES = { kind: null, loading: false, data: null, error: "" };
 
 function tripDays(trip) {
@@ -100,20 +105,27 @@ export default function PlannerPage() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([getTrip(tripId), getPreferences(tripId)]).then(async ([data, preferences]) => {
-      if (cancelled) return;
-      if (HAS_ITINERARY.includes(data.status)) {
-        try {
-          const latest = await getItinerary(tripId);
-          if (!cancelled) setItinerary(latest);
-        } catch (err) {
-          if (!cancelled && err.status !== 404) setNotice(err.message);
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(async () => {
+      if (signal.aborted) return;
+      try {
+        const [data, preferences] = await Promise.all([getTrip(tripId, { signal }), getPreferences(tripId, { signal })]);
+        if (signal.aborted) return;
+        if (HAS_ITINERARY.includes(data.status)) {
+          try {
+            const latest = await getItinerary(tripId, { signal });
+            if (!signal.aborted) setItinerary(latest);
+          } catch (err) {
+            if (!signal.aborted && err.status !== 404) setNotice(err.message);
+          }
         }
+        if (!signal.aborted) { setTrip(data); setPreference(preferences); }
+      } catch (err) {
+        if (!signal.aborted) setError(err.message);
       }
-      if (!cancelled) { setTrip(data); setPreference(preferences); }
-    }).catch((err) => { if (!cancelled) setError(err.message); });
-    return () => { cancelled = true; requestEpoch.current += 1; };
+    });
+    return () => { controller.abort(); requestEpoch.current += 1; };
   }, [tripId]);
 
   const closeConditions = useCallback(() => {
@@ -211,7 +223,7 @@ export default function PlannerPage() {
 
   const saveConditions = async (payload) => {
     const regenerates = requiresRegeneration(conditions, payload);
-    if (regenerates && !window.confirm(REGENERATE_CONDITIONS_MESSAGE)) return;
+    if (regenerates && !window.confirm(tasteChanged(tripFormValues(conditions).taste,payload.taste) ? "취향을 바꾸면 일정을 새로 만들어요. 바꿀까요?" : REGENERATE_CONDITIONS_MESSAGE)) return;
     if (!acquireMutation()) return;
     if (regenerates && itinerary) {
       setAttempt((value) => value + 1);
@@ -223,13 +235,16 @@ export default function PlannerPage() {
       setTrip(update.result === "FAILED"
         ? { ...response.trip, status: "READY_TO_GENERATE" } : response.trip);
       if (update.result === "RETIMED" || update.result === "REGENERATED") applyItinerary(update.itinerary);
+      if (update.itinerary && !["RETIMED","REGENERATED"].includes(update.result)) applyItinerary(update.itinerary);
+      else if (itinerary && !update.itinerary && (conditions.transitPreference ?? "ANY") !== payload.transitPreference && !["NO_ITINERARY","FAILED"].includes(update.result)) applyItinerary(await getItinerary(tripId));
       if (update.result === "NO_ITINERARY" || update.result === "FAILED") applyItinerary(null);
       setPreviewItinerary(null);
       closeCandidates();
       setConditions(null);
+      const changedLabels = (update.changedFields ?? response.changedFields ?? []).map(key=>({ taste:"취향", stays:"숙소 일정" })[key]).filter(Boolean);
       setNotice(update.result === "FAILED"
         ? update.message || "일정을 갱신하지 못했어요. 조건은 저장됐어요."
-        : update.message || "여행 조건을 저장했어요.");
+        : [update.message || "여행 조건을 저장했어요.", changedLabels.join(" · ")].filter(Boolean).join(" "));
     } catch (err) {
       await handleApiError(err);
       throw err;
@@ -260,6 +275,10 @@ export default function PlannerPage() {
     const epoch = ++requestEpoch.current;
     const context = { kind, dayNumber: currentDay.dayNumber, position, order: selectedOrder, version: itinerary.version };
     setCandidates({ ...context, loading: true, data: null, error: "" });
+    if (kind !== "add" && selectedStop?.place) {
+      setCandidates({ ...context, loading:false, data:null, error:"" });
+      return;
+    }
     try {
       const data = kind === "add"
         ? await getAttractionInsertionCandidates(tripId, currentDay.dayNumber, position)
@@ -311,6 +330,11 @@ export default function PlannerPage() {
   const handleReorder = (ids) => {
     if (!currentDay || ids.every((id, index) => id === currentDay.stops[index]?.id)) return;
     mutateItinerary(() => reorderDay(tripId, currentDay.dayNumber, ids, itinerary.version), { clearSelection: true });
+  };
+
+  const closeHistory = () => {
+    closeCandidates();
+    setHistory((previous) => ({ ...previous, open: false }));
   };
 
   const openHistory = async () => {
@@ -411,6 +435,18 @@ export default function PlannerPage() {
     setHistory((previous) => ({ ...previous, open: false }));
   };
 
+  const directFinder=candidates.kind && <Suspense fallback={<p>장소 검색을 준비하고 있어요…</p>}><DirectPlace key={candidates.kind+":"+candidates.position+":"+selectedStop?.id} tripId={tripId} stopType={candidates.kind==="add"?null:selectedStop?.type} busy={busy}
+    onSave={body=>mutateItinerary(()=>candidates.kind==="add"
+      ?addPlace(tripId,currentDay.dayNumber,{...body,position:candidates.position,version:itinerary.version})
+      :editStop(tripId,selectedStop.id,"replace-place",{...body,version:itinerary.version}),{clearSelection:true})}/></Suspense>;
+  function moveToDay(stopId,targetDay,position) {
+    return mutateItinerary(()=>editStop(tripId,stopId,"move",{dayNumber:targetDay,position,version:itinerary.version}),{clearSelection:true});
+  }
+  async function chooseRoute(id,key) {
+    if(!editable || !acquireMutation())return;
+    try {setItinerary(await editStop(tripId,id,"transit-route",{key}));}
+    catch(err){await handleApiError(err);} finally{releaseMutation();}
+  }
   return (
     <div className="app planner-v2">
       <header className="app-head">
@@ -432,7 +468,7 @@ export default function PlannerPage() {
         <button type="button" className={panel === "taste" ? "active" : ""} onClick={() => setPanel("taste")}>파악한 취향</button>
         <button type="button" aria-expanded={!hasItinerary || chatOpen} disabled={!hasItinerary} onClick={() => setChatOpen((open) => !open)}>AI 대화</button>
         <button type="button" disabled={busy || !!previewItinerary} onClick={openConditions}>여행 조건</button>
-        <button type="button" disabled={busy} onClick={openHistory}>변경 이력</button>
+        <button type="button" disabled={busy} aria-expanded={history.open} onClick={history.open ? closeHistory : openHistory}>변경 이력</button>
         <button type="button" disabled={busy || !hasItinerary || !!previewItinerary} className={panel === "excluded" ? "active" : ""} onClick={() => { closeCandidates(); setHistory((previous) => ({ ...previous, open: false })); setPanel("excluded"); }}>다시 추천하지 않는 식당{extras.excluded ? ` ${extras.excluded.length}곳` : ""}</button>
         <button type="button" className="danger-action" disabled={busy || !!previewItinerary} onClick={handleDeleteTrip}>여행 삭제</button>
         </div>
@@ -442,7 +478,7 @@ export default function PlannerPage() {
       {notice && <div className="planner-notice notice-yellow" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="안내 닫기">×</button></div>}
       {previewItinerary && <div className="history-preview-notice planner-preview"><b>v{previewVersion} 과거 버전 · 읽기 전용</b><button type="button" onClick={handleBackToLatest}>최신 일정으로 돌아가기</button></div>}
       <nav className="days">
-        {displayedItinerary ? displayedItinerary.days.map((day) => <button key={day.dayNumber} type="button" disabled={busy} className={day.dayNumber === currentDay?.dayNumber ? "active" : ""} onClick={() => selectDay(day.dayNumber)}>DAY {day.dayNumber}<WeatherIcon condition={weatherForDay(weather.data,day)?.condition}/><span>{dayZonesLabel(day)}</span>{dayTripLabel(day, trip.dayTripCities) && <em className="day-trip-tab-badge">{dayTripLabel(day, trip.dayTripCities)}</em>}</button>)
+        {displayedItinerary ? displayedItinerary.days.map((day) => <button key={day.dayNumber} type="button" disabled={busy} className={day.dayNumber === currentDay?.dayNumber ? "active" : ""} onClick={() => selectDay(day.dayNumber)}>DAY {day.dayNumber}<WeatherIcon condition={weatherForDay(weather.data,day)?.condition}/><span>{dayZonesLabel(day)}</span>{stayOnDay(trip.stays,day.date)?.name && <small>{stayOnDay(trip.stays,day.date).name}</small>}{day.transfers?.some(t=>t.kind==="STAY_CHECKOUT") && <em>🧳 숙소 이동</em>}{dayTripLabel(day, stayOnDay(trip.stays,day.date)?.dayTripCities || trip.dayTripCities) && <em className="day-trip-tab-badge">{dayTripLabel(day, stayOnDay(trip.stays,day.date)?.dayTripCities || trip.dayTripCities)}</em>}</button>)
           : days.map((label, index) => <button key={label} type="button" disabled>DAY {index + 1}<span>{label}</span></button>)}
       </nav>
       <main className={`workspace planner-map-layout${!hasItinerary || chatOpen ? " has-chat" : ""}${showTimeline && selectedStop && !candidates.kind ? " has-place-detail" : ""}`}>
@@ -451,12 +487,13 @@ export default function PlannerPage() {
           versions={history.versions} loading={history.loading} error={history.error}
           currentVersion={itinerary?.version} previewVersion={previewVersion} restoringVersion={restoringVersion}
           onPreview={handlePreviewVersion} onRestore={handleRestoreVersion} onBackToLatest={handleBackToLatest}
-          onClose={() => { closeCandidates(); setHistory((previous) => ({ ...previous, open: false })); }}
+          onClose={closeHistory}
         /> : showTimeline ? (
           candidates.kind ? (
-            candidates.kind === "restaurant" ? <RestaurantCandidates visitDate={currentDay.date} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
-              : <AttractionCandidates mode={candidates.kind === "add" ? "add" : "replace"} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
+            candidates.kind === "restaurant" ? <RestaurantCandidates finder={directFinder} visitDate={currentDay.date} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
+              : <AttractionCandidates finder={directFinder} mode={candidates.kind === "add" ? "add" : "replace"} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
           ) : selectedStop ? <PlaceDetail
+            days={displayedItinerary.days} currentDay={currentDay} onMove={(target,position)=>moveToDay(selectedStop.id,target,position)}
             stop={selectedStop} nextStop={nextStop} readOnly={!!previewItinerary || trip.status === "READY_TO_GENERATE"} busy={busy}
             canDelete={currentDay.stops.length > 1} onDelete={handleDeleteStop}
             warnings={currentDay.warnings}
@@ -465,7 +502,7 @@ export default function PlannerPage() {
             onOpenCandidates={() => openCandidates("restaurant")}
             onReplaceAlternative={(id) => handleCandidate(id, true)} replacingId={replacingId}
             onOpenAttractionCandidates={() => openCandidates("attraction")}
-          /> : <DayTimeline key={`${currentDay.dayNumber}-${displayedItinerary.version}`} day={currentDay} trip={trip}
+          /> : <DayTimeline key={`${currentDay.dayNumber}-${displayedItinerary.version}`} day={currentDay} trip={trip} onRoute={chooseRoute} days={displayedItinerary.days} onMove={moveToDay}
             weatherDay={weatherForDay(weather.data,currentDay)} onRainPlan={()=>openRainPlan(currentDay.dayNumber)}
             accommodation={displayedItinerary.accommodation} onOpenDetail={(stop) => openDetail(stop.order)}
             selectedOrder={mapSelectedOrder} onSelectStop={(stop) => setTimelineSelection({ dayNumber: currentDay.dayNumber, order: stop.order })}

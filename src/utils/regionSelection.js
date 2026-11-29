@@ -31,8 +31,8 @@ export function validateDestination(values, regions) {
   if (values.dayTripCities.some((code) => !base.dayTrips?.some((trip) => trip.city === code))) {
     throw new Error('숙소 도시에서 갈 수 있는 당일치기 도시를 골라주세요.');
   }
-  for (const airport of [values.arrivalAirport, values.departureAirport]) {
-    if (airport && !region.airports.some((item) => item.code === airport)) {
+  for (const [airport, airportRegion] of [[values.arrivalAirport,region],[values.departureAirport,regions.find(r=>r.cities.some(c=>c.code===values.stays?.at(-1)?.city)) || region]]) {
+    if (airport && !airportRegion.airports.some((item) => item.code === airport)) {
       throw new Error('고른 권역의 공항을 선택해주세요.');
     }
   }

@@ -28,30 +28,42 @@ export default function DayPage({ day, title, pageNo, backgroundUrl, budget, isF
   const contentRef = useRef(null);
   const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
-    const measure = () => {
-      const box = frame.current;
-      const content = contentRef.current;
-      if (!box || !content || !box.clientWidth || !box.clientHeight) return;
-      let low = 0.01;
-      let high = 1.15;
-      for (let step = 0; step < 20; step += 1) {
-        const candidate = (low + high) / 2;
-        content.style.width = `${box.clientWidth / candidate}px`;
-        if (content.scrollHeight * candidate <= box.clientHeight &&
-            content.scrollWidth * candidate <= box.clientWidth + 1) {
-          low = candidate;
-        } else {
-          high = candidate;
+    const box = frame.current;
+    const content = contentRef.current;
+    let active = true;
+    let lastWidth, lastHeight;
+    const measure = (force = false) => {
+      if (!active) return;
+      const width = box.clientWidth;
+      const height = box.clientHeight;
+      if (!width || !height || (!force && width === lastWidth && height === lastHeight)) return;
+      lastWidth = width;
+      lastHeight = height;
+      const fits = candidate => {
+        content.style.width = `${width / candidate}px`;
+        return content.scrollHeight * candidate <= height && content.scrollWidth * candidate <= width + 1;
+      };
+      let scale = 1.15;
+      if (!fits(scale)) {
+        let low = 0.01, high = scale;
+        while (high - low > 0.001) {
+          const candidate = (low + high) / 2;
+          if (fits(candidate)) low = candidate;
+          else high = candidate;
         }
+        scale = low;
+        content.style.width = `${width / scale}px`;
       }
-      content.style.width = `${box.clientWidth / low}px`;
-      setScale(low);
+      setScale(scale);
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(frame.current);
-    document.fonts?.ready.then(measure);
-    return () => observer.disconnect();
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(box);
+    if (document.fonts?.status === "loading") document.fonts.ready.then(() => measure(true));
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   }, [day, title, pageNo, budget, isFirst, isLast]);
   return <section className="day-page" style={backgroundUrl ? { backgroundImage: `url("${backgroundUrl}")` } : undefined}>
     <div className="day-page-area" ref={frame}>

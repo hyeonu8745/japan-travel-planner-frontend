@@ -1,3 +1,4 @@
+import { INTEREST_LABELS } from "../utils/tripOptions";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getMyTrips, deleteTrip } from "../api/trips";
@@ -7,13 +8,6 @@ import PosterArchive from "../components/PosterArchive";
 import { HAS_ITINERARY, STATUS_LABELS } from "../utils/tripStatus";
 import PublicHeader from "../components/PublicHeader";
 import "../styles/accountPostcards.css";
-
-const INTEREST_LABELS = {
-  FOOD: "현지 음식",
-  TRADITIONAL: "전통 명소",
-  SHOPPING: "쇼핑",
-  NIGHT_VIEW: "야경",
-};
 
 const COMPLETED_STATUSES = ["GENERATED", "EDITING"];
 
@@ -75,14 +69,20 @@ export default function TripsPage() {
   const deletingRef = useRef(false);
 
   useEffect(() => {
-    getMyTrips()
-      .then((data) =>
-        setTrips(
-          [...data].sort((a, b) => a.startDate.localeCompare(b.startDate)),
-        ),
-      )
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(async () => {
+      if (signal.aborted) return;
+      try {
+        const data = await getMyTrips({ signal });
+        if (!signal.aborted) setTrips([...data].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      } catch (err) {
+        if (!signal.aborted) setError(err.message);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    });
+    return () => controller.abort();
   }, []);
 
   const handleDelete = async (id) => {

@@ -4,12 +4,12 @@ export function createTrip(trip) {
   return apiRequest("/api/trips", { method: "POST", body: trip });
 }
 
-export function getMyTrips() {
-  return apiRequest("/api/trips");
+export function getMyTrips(options) {
+  return apiRequest("/api/trips", options);
 }
 
-export function getTrip(tripId) {
-  return apiRequest(`/api/trips/${tripId}`);
+export function getTrip(tripId, options) {
+  return apiRequest(`/api/trips/${tripId}`, options);
 }
 
 export function updateTrip(tripId, trip) {

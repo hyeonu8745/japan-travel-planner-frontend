@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { getSession, subscribeSession } from "./auth/token";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Footer from "./components/Footer";
+import "./styles/navigationMotion.css";
 import DataSourcesPage from "./pages/DataSourcesPage";
 import RequireAuth from "./auth/RequireAuth";
 import AuthPage from "./pages/AuthPage";

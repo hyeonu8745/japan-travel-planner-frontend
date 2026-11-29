@@ -1,7 +1,9 @@
+import VisitInfo, { OutsideLink } from "./VisitInfo";
+import MoveStop from "./MoveStop";
 import { STOP_KIND_LABELS, cafeBudgetLabel } from '../../utils/stopPresentation';
 import { useState } from "react";
 import { useToast } from "../toastContext";
-import { travelMapsUrl } from "../../utils/travelPresentation";
+import { travelMapsUrl,externalUrl } from "../../utils/travelPresentation";
 import TransitRoute from "./TransitRoute";
 import AttractionDetails from "./AttractionDetails";
 import RestaurantDetails from "./RestaurantDetails";
@@ -33,7 +35,7 @@ export default function PlaceDetail({
   onOpenAttractionCandidates,
   readOnly = false,
   busy = false,
-  canDelete = true,
+  canDelete = true, days,currentDay,onMove,
   onDelete,
   warnings = [],
   visitDate,
@@ -41,7 +43,7 @@ export default function PlaceDetail({
   const showToast = useToast();
   const [alternativeDetail, setAlternativeDetail] = useState(null);
   const isMeal = stop.type !== "ATTRACTION";
-  const place = isMeal ? stop.restaurant : stop.attraction;
+  const place = stop.place || (isMeal ? stop.restaurant : stop.attraction) || {};
 
   const copy = (text, label) => {
     navigator.clipboard
@@ -60,10 +62,10 @@ export default function PlaceDetail({
       <div className="restaurant-edit-actions">
         <button type="button" className="primary-action" disabled={busy}
           onClick={isMeal ? onOpenCandidates : onOpenAttractionCandidates}>
-          {isMeal ? "다른 식당으로 바꾸기" : "다른 관광지 보기 ↗"}
+          {stop.place ? "직접 찾아 바꾸기" : stop.type==="CAFE" ? "다른 카페로 바꾸기" : isMeal ? "다른 식당으로 바꾸기" : "다른 관광지 보기 ↗"}
         </button>
       </div>
-      {isMeal && previous && <button className="detail-restore" type="button"
+      {isMeal && !stop.place && previous && <button className="detail-restore" type="button"
         disabled={busy || replacingId != null} onClick={() => onReplaceAlternative(previous.id)}>
         ↩ {displayName(previous)}으로 되돌리기
       </button>}
@@ -176,7 +178,9 @@ export default function PlaceDetail({
 
 
       <div className="body">
-        {isMeal ? <RestaurantDetails key={stop.id} restaurantId={place.id} fallbackName={stop.name} visitDate={visitDate} heading={heading} onReplace={onOpenCandidates} readOnly={readOnly} busy={busy}>
+        {!readOnly && <MoveStop key={stop.id} days={days} current={currentDay} onMove={onMove} busy={busy}/>}
+        <VisitInfo info={stop.attraction?.info}/>
+        {stop.place ? <><h1>{displayName(stop)}</h1><small>직접 넣은 장소</small> <OutsideLink url={place.mapsUrl}>구글 지도에서 보기</OutsideLink>{scheduleInfo}{isMeal && editActions}</> : isMeal ? <RestaurantDetails key={stop.id} restaurantId={place.id} fallbackName={stop.name} visitDate={visitDate} heading={heading} onReplace={onOpenCandidates} readOnly={readOnly} busy={busy}>
           {scheduleInfo}
           {(!readOnly || previous) && <section className="restaurant-edit-panel" aria-label="식당 선택">
             <h3>식당 선택</h3>
@@ -200,7 +204,7 @@ export default function PlaceDetail({
             </button>
           )}
           <a
-            href={mapsSearchUrl(stop.name)}
+            href={stop.place ? externalUrl(place.mapsUrl) : mapsSearchUrl(stop.name)}
             target="_blank"
             rel="noopener noreferrer"
           >

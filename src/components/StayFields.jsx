@@ -1,0 +1,29 @@
+import { canMove } from "../utils/stays";
+export default function StayFields({values:v,regions,setValues,disabled,saved}) {
+  const stays=v.stays, cities=regions.flatMap(r=>r.cities);
+  const first={name:v.accommodationName,address:v.accommodationAddress,city:v.baseCity,dayTripCities:v.dayTripCities,checkIn:v.startDate,checkOut:v.endDate};
+  function update(next) {setValues(prev=>({...prev,stays:next}));}
+  function edit(i,patch){update(stays.map((s,j)=>j===i?{...s,...patch}:s));}
+  function add(){
+    const list=stays.length?[...stays]:[first];
+    const last=list.at(-1);
+    const boundary=new Date(Date.parse(last.checkIn)+86400000).toISOString().slice(0,10);
+    list[list.length-1]={...last,checkOut:boundary};
+    update([...list,{name:"",address:null,city:last.city,checkIn:boundary,checkOut:v.endDate,dayTripCities:[]}]);
+  }
+  return <fieldset className="stay-editor" disabled={disabled}>
+    {stays.map((s,i)=>{const city=cities.find(c=>c.code===s.city);
+      const move=i>0 && saved?.[i]?.city===s.city && saved?.[i-1]?.city===stays[i-1]?.city?saved[i]?.moveIn:null;
+      return <section key={i}><h4>{i+1}번째 숙소</h4>
+      {i>0 && <><label>숙소 도시<select value={s.city} required onChange={e=>edit(i,{city:e.target.value,dayTripCities:[]})}>{cities.filter(c=>canMove(stays[i-1].city,c.code,regions)).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
+      <label>숙소 이름<input required maxLength={255} value={s.name} onChange={e=>edit(i,{name:e.target.value})}/></label>
+      <label>숙소 주소<input maxLength={500} value={s.address||""} onChange={e=>edit(i,{address:e.target.value||null})}/></label>
+      {move && <p>{move.fromStation} → {move.toStation} · {move.label} · {move.minutes}분 · {move.verified===false?"운임 확인 중":move.fareYen?.toLocaleString()+"엔"}</p>}
+      {(city?.dayTrips??[]).map(d=><label key={d.city}><input type="checkbox" checked={s.dayTripCities.includes(d.city)} disabled={!s.dayTripCities.includes(d.city)&&s.dayTripCities.length>=3} onChange={()=>edit(i,{dayTripCities:s.dayTripCities.includes(d.city)?s.dayTripCities.filter(c=>c!==d.city):[...s.dayTripCities,d.city]})}/>{d.label} 당일치기</label>)}</>}
+      <p>체크인 {i===0?v.startDate:stays[i-1].checkOut}</p>
+      {i===stays.length-1?<p>체크아웃 {v.endDate}</p>:<label>체크아웃<input required type="date" value={s.checkOut} onChange={e=>update(stays.map((item,j)=>j===i?{...item,checkOut:e.target.value}:j===i+1?{...item,checkIn:e.target.value}:item))}/></label>}
+      </section>})}
+    {stays.length<3 && <button type="button" disabled={!v.baseCity || !(Date.parse(v.endDate)-Date.parse(stays.at(-1)?.checkIn||v.startDate)>86400000)} onClick={add}>숙소 추가 (최대 3곳)</button>}
+    {stays.length>0 && <button type="button" onClick={()=>update(stays.length===2?[]:stays.slice(0,-1).map((s,i)=>i===stays.length-2?{...s,checkOut:v.endDate}:s))}>마지막 숙소 빼기</button>}
+  </fieldset>;
+}

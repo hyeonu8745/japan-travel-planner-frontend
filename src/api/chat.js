@@ -11,6 +11,6 @@ export function getChatHistory(tripId) {
   return apiRequest(`/api/trips/${tripId}/chat/messages`);
 }
 
-export function getPreferences(tripId) {
-  return apiRequest(`/api/trips/${tripId}/preferences`);
+export function getPreferences(tripId, options) {
+  return apiRequest(`/api/trips/${tripId}/preferences`, options);
 }
