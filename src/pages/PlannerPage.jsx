@@ -475,7 +475,7 @@ function TripPlanner({tripId}) {
         <button type="button" aria-expanded={!hasItinerary || chatOpen} disabled={!hasItinerary} onClick={() => setChatOpen((open) => !open)}>AI 대화</button>
         <button type="button" disabled={busy || !!previewItinerary} onClick={openConditions}>여행 조건</button>
         <button type="button" disabled={busy} aria-expanded={history.open} onClick={history.open ? closeHistory : openHistory}>변경 이력</button>
-        <button type="button" disabled={busy || !hasItinerary || !!previewItinerary} className={panel === "excluded" ? "active" : ""} onClick={() => { closeCandidates(); setHistory((previous) => ({ ...previous, open: false })); setPanel("excluded"); }}>다시 추천하지 않는 식당{extras.excluded ? ` ${extras.excluded.length}곳` : ""}</button>
+        <button type="button" disabled={busy || !hasItinerary || !!previewItinerary} className={panel === "excluded" ? "active" : ""} onClick={() => { closeCandidates(); setHistory((previous) => ({ ...previous, open: false })); setPanel(panel === "excluded" && !history.open ? "plan" : "excluded"); }}>다시 추천하지 않는 식당{extras.excluded ? ` ${extras.excluded.length}곳` : ""}</button>
         <button type="button" className="danger-action" disabled={busy || !!previewItinerary} onClick={handleDeleteTrip}>여행 삭제</button>
         </div>
         {weather.data?.attribution && <small className="planner-weather-credit" title={weather.data.attribution}>{weather.data.attribution}</small>}
@@ -499,7 +499,6 @@ function TripPlanner({tripId}) {
             candidates.kind === "restaurant" ? <RestaurantCandidates finder={directFinder} visitDate={currentDay.date} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
               : <AttractionCandidates finder={directFinder} mode={candidates.kind === "add" ? "add" : "replace"} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
           ) : selectedStop ? <PlaceDetail
-            days={displayedItinerary.days} currentDay={currentDay} onMove={(target,position)=>moveToDay(selectedStop.id,target,position)}
             stop={selectedStop} nextStop={nextStop} readOnly={!!previewItinerary || trip.status === "READY_TO_GENERATE"} busy={busy}
             canDelete={currentDay.stops.length > 1} onDelete={handleDeleteStop}
             warnings={currentDay.warnings}

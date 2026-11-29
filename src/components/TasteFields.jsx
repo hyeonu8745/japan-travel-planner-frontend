@@ -37,9 +37,15 @@ export default function TasteFields({ values, updateTaste, tripId, children, dis
     {pick("nightOut","밤에는",[[null,"관심사에 따라"+(values.interests.includes("NIGHT_VIEW")?" · 야경까지":"")],[true,"야경까지"],[false,"저녁 먹고 숙소로"]])}
     <fieldset><legend>피하고 싶은 것</legend>{[["STAIRS","계단·오르막"],["LONG_WALK","오래 걷기"],["PRICEY_FEE","2,000엔 넘는 입장료"]].map(([k,l])=><label key={k}><input type="checkbox" checked={t.avoids.includes(k)} onChange={()=>updateTaste("avoids",t.avoids.includes(k)?t.avoids.filter(v=>v!==k):[...t.avoids,k])}/>{l}</label>)}</fieldset>
     {expanded && <Visited cities={[...new Set([values.baseCity,...values.dayTripCities,...values.stays.flatMap(s=>[s.city,...s.dayTripCities])])]} ids={t.visitedAttractionIds} onChange={v=>updateTaste("visitedAttractionIds",v)} tripId={tripId}/>}
+    <div className="taste-dining-options">
     {pick("foodStyle","음식 스타일",[["ANY","상관없음"],["FAMOUS","유명 맛집"],["VALUE","가성비"]])}
     {pick("drinks","음주",[[null,"상관없음"],[true,"술 좋아요"],[false,"술 안 마셔요"]])}
+    </div>
+    <div className="taste-dining-checks">
     {[["cafeBreak","오후 쉬는 시간 카페 넣기"],["smokeFree","흡연석 있는 가게 피하기"],["koreanMenu","한국어 메뉴 있는 가게 우선"]].map(([k,l])=><label key={k}><input type="checkbox" checked={t[k]} onChange={e=>updateTaste(k,e.target.checked)}/>{l}</label>)}
+    </div>
+    <div className="taste-food-inputs">
     {[["foodLikes","좋아하는 음식"],["foodAvoids","피하는 음식"]].map(([k,l])=><label key={k}>{l}<input maxLength={300} value={t[k]??""} onChange={e=>updateTaste(k,e.target.value||null)}/></label>)}
+    </div>
     </details></fieldset>;
 }

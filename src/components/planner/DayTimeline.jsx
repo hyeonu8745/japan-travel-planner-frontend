@@ -156,7 +156,7 @@ export default function DayTimeline({ day, trip, accommodation, onOpenDetail, se
           const index = day.stops.indexOf(stop);
           return (
             <li key={row.key} className={`timeline-place timeline-stop-card type-${stop.type.toLowerCase()}${selectedOrder === stop.order ? " is-selected" : ""}${dragging === index ? " is-dragging" : ""}`}
-              onClick={(event) => { if (!event.target.closest("button, a")) onSelectStop?.(stop); }}
+              onClick={(event) => { if (!event.target.closest("button, a, .move-stop")) onSelectStop?.(stop); }}
               draggable={canEdit}
               onDragStart={(event) => {
                 if (!canEdit) { event.preventDefault(); return; }
@@ -194,9 +194,9 @@ export default function DayTimeline({ day, trip, accommodation, onOpenDetail, se
                   <button type="button" disabled={!canEdit || index === 0} aria-label={`${displayName(stop)} 위로 이동`} onClick={() => moveStop(index, index - 1)}>↑</button>
                   <button type="button" disabled={!canEdit || index === day.stops.length - 1} aria-label={`${displayName(stop)} 아래로 이동`} onClick={() => moveStop(index, index + 1)}>↓</button>
                 </div>}
-                {!readOnly && days?.length>1 && <MoveStop days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
                 {onOpenDetail && <button type="button" disabled={busy} onClick={() => onOpenDetail(stop)}>상세 보기 <span aria-hidden="true">›</span></button>}
               </div>
+                {!readOnly && days?.length>1 && <MoveStop days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
               </div>
             </li>
           );

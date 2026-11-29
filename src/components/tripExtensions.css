@@ -4,3 +4,51 @@
 .taste-choices{margin:8px 0;padding:6px;border:0}.taste-choices button,.route-options button{background:#fff;border:1px solid #c9b8a3;border-radius:8px;padding:6px 10px;margin:3px;color:#243b4d}
 .taste-choices [aria-pressed=true],.route-options [aria-pressed=true],.place-choice[aria-pressed=true]{background:#f6e4ca;border-color:#99512b}
 .visited-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:5px}.place-choice{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:white;border:1px solid #ded4c8;padding:6px;border-radius:6px}.place-choice img{width:52px;height:46px;object-fit:cover}.place-choice small,.direct-place label,.move-stop label{display:block}.visit-info dl>div{display:flex;gap:12px}.visit-info dt{min-width:5em}.visit-info dd{margin:0}.visit-info [data-level=REQUIRED]{color:#94342e}.visit-info [data-level=RECOMMENDED]{color:#96511e}.candidate-head .attraction-local-photo img{max-width:90px;max-height:75px;object-fit:cover}.candidate-photo-placeholder{background:#f0eeea;padding:8px}
+
+.planner-v2 .timeline-airport-transfer > div {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start;
+}
+.timeline-airport-transfer .transit-route, .timeline-airport-transfer > div > a { grid-column:2; }
+.planner-v2 :is(.move-stop,.route-options,.direct-place) summary {
+  cursor:pointer; font-size:13px; font-weight:600; color:#503d2d;
+}
+.planner-v2 .move-stop { margin:4px 0; padding:6px 9px; }
+.planner-v2 :is(.direct-place,.move-stop) fieldset {
+  display:grid; gap:10px; padding:0; border:0; margin:12px 0 2px;
+}
+.planner-v2 :is(.direct-place,.move-stop) label { display:grid; gap:4px; font-size:12px; color:#504b44; }
+.planner-v2 :is(.direct-place,.move-stop) :is(input,select) {
+  box-sizing:border-box; width:100%; min-width:0; padding:7px 9px; background:white;
+  border:1px solid #cdbfae; border-radius:6px; color:#20384b; font:inherit;
+}
+.planner-v2 :is(.direct-place,.move-stop) fieldset > button, .planner-v2 .route-options > button {
+  justify-self:start; padding:6px 10px; border:1px solid #cdbfae; border-radius:6px;
+  background:#fffaf3; color:#503d2d; font-size:12px;
+}
+.planner-v2 .route-options > button[aria-pressed=true] { background:#29434b; color:white; }
+.planner-v2 .direct-place button:disabled { opacity:.55; }
+.planner-v2 .taste-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.planner-v2 .taste-fields .taste-choices { min-width:0; margin:0; padding:0; border:0; }
+.planner-v2 .taste-fields legend { margin-bottom:6px; font-size:13px; font-weight:600; }
+.planner-v2 .visit-info { min-width:0; font-size:13px; line-height:1.6; }
+.planner-v2 .visit-info dl > div { padding:5px 0; border-bottom:1px solid #e9e1d7; }
+.planner-v2 .visit-info dt { color:#65594e; }
+.planner-v2 .visit-info a, .timeline-airport-transfer > div > a { color:#724720; font-size:12px; }
+
+.planner-v2 :is(.direct-place,.move-stop) > h4 {
+  margin:0; color:#39483f; font-size:13px; line-height:1.5; font-weight:600;
+}
+.planner-v2 .timeline-stop-surface > .move-stop {
+  grid-column:1 / -1; min-width:0; margin:0; padding:10px 0 0;
+  background:transparent; border:0; border-top:1px solid #ddd5c9; border-radius:0;
+}
+.planner-v2 .move-stop fieldset, .planner-v2 .direct-link-row {
+  display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; min-width:0;
+}
+.planner-v2 .move-stop fieldset { margin:6px 0 0; }
+.planner-v2 .move-stop fieldset > label { flex:1 1 115px; min-width:0; }
+.planner-v2 .direct-link-row > label { flex:1 1 180px; min-width:0; }
+.planner-v2 .direct-link-row > button, .planner-v2 .move-stop fieldset > button {
+  padding:7px 12px; min-height:33px; border:1px solid #cdbfae;
+  border-radius:6px; background:#fffaf3; color:#503d2d; font-size:12px;
+}

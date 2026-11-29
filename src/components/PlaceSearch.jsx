@@ -3,7 +3,7 @@ import useTripResource from "../hooks/useTripResource";
 import { searchPlaces } from "../api/places";
 import { externalUrl } from "../utils/travelPresentation";
 
-const categories = { ZOO: "동물원", AQUARIUM: "수족관", ONSEN: "온천", TEMPLE: "사찰", THEME: "테마파크" };
+const categories = { VIEW: "전망대", SHRINE: "신사", ATTRACTION: "관광지", ZOO: "동물원", AQUARIUM: "수족관", ONSEN: "온천", TEMPLE: "사찰", THEME: "테마파크" };
 export function PlaceChoice({ place, onClick, pressed, disabled }) {
   const photo = externalUrl(place.photo?.url || place.photo);
   return <button type="button" className="place-choice" aria-pressed={pressed} disabled={disabled} onClick={onClick}>

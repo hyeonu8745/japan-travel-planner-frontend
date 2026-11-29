@@ -21,11 +21,11 @@ export default function DirectPlace({ tripId, stopType, busy, onSave }) {
     try { const {place,check} = await resolvePlace(tripId,url); pick(place,check); }
     catch(err){setError(err.message);} finally {setPending(false);}
   }
-  return <details className="direct-place" open><summary>직접 찾기</summary><fieldset disabled={pending || busy}>
+  return <section className="direct-place" aria-label="직접 찾기"><h4>직접 찾기</h4><fieldset disabled={pending || busy}>
     {!fixedKind && <label>검색 범위<select value={filter} onChange={e=>{setFilter(e.target.value);setChoice(null);}}><option value="">모든 장소</option>{Object.entries(placeKinds).map(([key,text])=><option key={key} value={key}>{text}</option>)}</select></label>}
     <PlaceSearch tripId={tripId} type={fixedKind || filter} onPick={pick}/>
-    <label>구글 지도 공유 링크<input value={url} onChange={e=>{setUrl(e.target.value);setChoice(null);}}/></label>
-    <button type="button" disabled={!url.trim()} onClick={lookup}>{pending ? "확인 중…" : "링크 확인"}</button>
+    <div className="direct-link-row"><label>구글 지도 공유 링크<input value={url} onChange={e=>{setUrl(e.target.value);setChoice(null);}}/></label>
+    <button type="button" disabled={!url.trim()} onClick={lookup}>{pending ? "확인 중…" : "링크 확인"}</button></div>
     {error && <p role="alert">{error}</p>}
     {choice && <div><strong>{choice.place.nameKo || choice.place.name}</strong>
     {choice.check?.blocks?.map(t=><p role="alert" key={t}>{t}</p>)}{choice.check?.warnings?.map(t=><p className="notice-yellow" key={t}>{t}</p>)}
@@ -35,5 +35,5 @@ export default function DirectPlace({ tripId, stopType, busy, onSave }) {
       {kind==="RESTAURANT" && <label>끼니<select disabled={!!stopType} value={meal} onChange={e=>setMeal(e.target.value)}><option value="LUNCH">점심</option><option value="DINNER">저녁</option></select></label>}
       <label>머무는 시간 (분)<input type="number" min="10" max="600" placeholder="기본 시간" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label>
       <button>{stopType?"이 장소로 바꾸기":"일정에 넣기"}</button>
-    </form>}</div>}</fieldset></details>;
+    </form>}</div>}</fieldset></section>;
 }
