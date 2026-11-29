@@ -8,8 +8,9 @@ let logoutFlight;
 let initialization;
 
 export class ApiError extends Error {
-  constructor(status, message) {
-    super(message);
+  constructor(status, message, traceId) {
+    super(traceId ? `${message} · 오류 번호 ${traceId}` : message);
+    this.traceId = traceId;
     this.status = status;
   }
 }
@@ -39,7 +40,12 @@ async function read(response, responseType) {
   if (response.ok && responseType === "blob") return response.blob();
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(response.status, data?.message ?? "요청을 처리하지 못했습니다.");
+    const message = data?.message ?? "요청을 처리하지 못했습니다.";
+    const traceId = data?.traceId || response.headers.get("X-Trace-Id");
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && (traceId || response.status === 429)) {
+      window.dispatchEvent(new CustomEvent("tabi-api-error", {detail:{message,traceId}}));
+    }
+    throw new ApiError(response.status,message,traceId);
   }
   return data;
 }

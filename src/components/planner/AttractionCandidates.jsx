@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {usePlaceQuota} from "../../api/placeQuota";
 import AttractionPhoto from "./AttractionPhoto";
 import { CurrentPhoto } from "./AttractionDetails";
 import { getAttractionDetails,getAttractionPhoto } from "../../api/attractions";
@@ -9,11 +10,16 @@ import { MODE_LABELS } from "../../utils/itineraryFormat";
 import { displayName } from "../../utils/itineraryPresentation";
 
 function CandidatePhoto({id,name}) {
-  const load=useCallback(options=>getAttractionDetails(id,options),[id]);
-  const result=useTripResource(id,load,true);
+  const [limit,remember]=usePlaceQuota("details");
+  const load=useCallback(async options=>{
+    try { return await getAttractionDetails(id,options); }
+    catch (error) { remember(error); throw error; }
+  },[id,remember]);
+  const result=useTripResource(id,load,!limit);
   const [attempt,setAttempt]=useState(0);
   const expired=useCallback(()=>false,[]);
   const photo=result.data?.photos?.[0];
+  if(limit)return <small role="status">{limit}</small>;
   if(result.loading)return <small>사진을 불러오는 중…</small>;
   if(result.error)return <button type="button" onClick={result.reload}>{result.error} · 다시 시도</button>;
   if(!photo)return <small>등록된 사진이 없어요.</small>;
@@ -36,13 +42,15 @@ function shiftLabel(minutes) {
 export default function AttractionCandidates({
   data,
   loading,
-  error,
+  error, onRetry,
   replacingId,
   onReplace,
   onClose,
   finder,
   mode = "replace",
 }) {
+  const [detailLimit]=usePlaceQuota("details");
+  const [photoLimit]=usePlaceQuota("photo");
   const [photoId,setPhotoId]=useState(null);
   const adding = mode === "add";
   const title = adding ? "일정에 장소 추가" : data?.night ? "다른 야경 장소 보기" : "다른 관광지 보기";
@@ -71,7 +79,7 @@ export default function AttractionCandidates({
         <p className="candidate-state">{adding ? "추가할" : "바꿀 수 있는"} 장소를 찾고 있어요...</p>
       )}
 
-      {error && <p className="candidate-state error">{error}</p>}
+      {error && <p className="candidate-state error">{error} <button type="button" onClick={onRetry}>후보 다시 불러오기</button></p>}
 
       {!loading && !error && data?.candidates?.length === 0 && (
         <p className="candidate-state">{adding ? "추가할" : "바꿀 수 있는"} 장소가 없어요.</p>
@@ -83,7 +91,7 @@ export default function AttractionCandidates({
             <article key={candidate.id}>
               <div className="candidate-head">
                 <div>
-                  {candidate.photo ? <AttractionPhoto photo={candidate.photo} name={displayName(candidate)}/> : photoId===candidate.id ? <CandidatePhoto id={candidate.id} name={displayName(candidate)}/> : <button className="candidate-photo-placeholder" type="button" onClick={()=>setPhotoId(candidate.id)}>사진 보기</button>}{candidate.mustSee && <em>대표 명소</em>}<h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
+                  {candidate.photo ? <AttractionPhoto photo={candidate.photo} name={displayName(candidate)}/> : photoId===candidate.id ? <CandidatePhoto id={candidate.id} name={displayName(candidate)}/> : <button className="candidate-photo-placeholder" disabled={!!(detailLimit||photoLimit)} title={detailLimit||photoLimit||undefined} type="button" onClick={()=>setPhotoId(candidate.id)}>사진 보기</button>}{candidate.mustSee && <em>대표 명소</em>}<h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
 
                   <p>{(candidate.labels ?? []).join(" · ") || "관광지"}</p>
                 </div>

@@ -1,3 +1,7 @@
+import { usePlaceQuota } from "../../api/placeQuota";
+import { apiRequest } from "../../api/client";
+import useTripResource from "../../hooks/useTripResource";
+import VisitInfo, { OutsideLink } from "./VisitInfo";
 import GoogleAuthor from "./GoogleAuthor";
 import AttractionPhoto from "./AttractionPhoto";
 import { externalUrl } from "../../utils/travelPresentation";
@@ -10,6 +14,7 @@ const WEEKDAYS = ["일요일", "월요일", "화요일", "수요일", "목요일
 
 export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPhoto, photoAlt, navigation }) {
   const [state, setState] = useState({ loading: true, uri: null, error: "" });
+  const [photoLimit,rememberPhotoLimit] = usePlaceQuota("photo");
   const frameRef = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -17,7 +22,7 @@ export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPho
     let started = false;
     // Defer one microtask so StrictMode's discarded mount does not make a paid request.
     const load = () => {
-      if (started || !active) return;
+      if (started || !active || photoLimit) return;
       started = true;
       Promise.resolve().then(async () => {
         if (!active) return;
@@ -27,6 +32,7 @@ export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPho
           if (active) setState({ loading: false, uri, error: uri ? "" : "사진 주소가 없어요." });
         } catch (error) {
           if (!active || error.name === "AbortError") return;
+          rememberPhotoLimit(error);
           if (error.status === 404 && onExpired()) return;
           setState({ loading: false, uri: null, error: error.message });
         }
@@ -39,12 +45,12 @@ export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPho
     if (observer) observer.observe(frameRef.current);
     else load();
     return () => { active = false; observer?.disconnect(); controller.abort(); };
-  }, [attractionId, photo.name, onExpired, loadPhoto]);
+  }, [attractionId, photo.name, onExpired, loadPhoto, photoLimit, rememberPhotoLimit]);
 
   return <figure className="google-place-photo">
     <div className="google-photo-frame" ref={frameRef} aria-busy={state.loading}>
       {state.loading && <p role="status">사진을 불러오고 있어요...</p>}
-      {state.error && <div role="status"><p>{state.error}</p><button type="button" onClick={onReload}>상세 새로 불러오기</button></div>}
+      {photoLimit && <p>{photoLimit}</p>}{state.error && !photoLimit && <div role="status"><p>{state.error}</p><button type="button" onClick={onReload}>상세 새로 불러오기</button></div>}
       {state.uri && <img src={state.uri} alt={photoAlt} referrerPolicy="no-referrer" onError={() => setState({ loading: false, uri: null, error: "사진을 표시하지 못했어요. 상세를 새로 불러와주세요." })} />}
       {navigation}
     </div>
@@ -56,12 +62,47 @@ export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPho
   </figure>;
 }
 
-export default function AttractionDetails({ attractionId, fallbackName, visitDate, children, heading, loadDetails = getAttractionDetails, loadPhoto = getAttractionPhoto, detailTitle = "관광지 상세 정보", photoAlt = "관광지 사진", loadingText = "장소 정보를 불러오고 있어요...", renderIntro, renderFacts, localPhoto }) {
+const badges = {KOREAN_MENU:"한국어 메뉴",HYAKUMEITEN:"백명점",AWARD:"수상",RESERVATION_ONLY:"예약제",SMOKING:"전 좌석 흡연",NO_HOLIDAY:"연중무휴",HOLIDAY_CLOSED:"공휴일 휴무"};
+function mealBudget(value,rate) {
+  if (!value || !rate) return value;
+  const amounts = String(value).normalize("NFKC").replaceAll(",","").match(/\d+/g);
+  return amounts ? value + " (약 " + amounts.map(n=>(Number(n)*rate/10000).toFixed(1)).join("~") + "만 원)" : value;
+}
+export default function AttractionDetails(props) {
+  const meal = Boolean(props.renderIntro);
+  const path = `/api/${meal?"restaurants":"attractions"}/${props.attractionId}/summary`;
+  const load = useCallback(options=>apiRequest(path,{...options,auth:false}),[path]);
+  const summary = useTripResource(path,load,props.attractionId != null);
+  const [reviews,setReviews] = useState(false);
+  const [photos,setPhotos] = useState(false);
+  const [limit] = usePlaceQuota("details");
+  const [photoLimit] = usePlaceQuota("photo");
+  const s = summary.data;
+  if (!s) return <section>{summary.error ? <p role="alert">{summary.error} <button onClick={summary.reload}>다시 시도</button></p> : <p>{summary.loading?"장소 정보를 불러오고 있어요…":"장소 정보가 없어요."}</p>}{props.children}</section>;
+  const open = meal || reviews || photos;
+  return <section className="place-summary">
+    <div className="detail-hero">{s.photo && <AttractionPhoto photo={s.photo} name={s.nameKo||s.name}/>}
+    <div>{props.heading ? (typeof props.heading === "function" ? props.heading({...s,localizedName:s.nameKo,restaurant:meal?s:null}) : props.heading) : <><h2>{s.nameKo||s.name}</h2>{s.nameKo && <small>{s.name}</small>}</>}
+    <p>{[s.cityLabel,...(s.genreLabels||s.labels||[]),s.chainName,s.mustSee && "대표 명소"].filter(Boolean).join(" · ")}</p>
+    {s.rating!=null && <p>{meal?"타베로그":"Google 평점"} {s.rating} {s.reviewCount!=null && `· 리뷰 ${s.reviewCount.toLocaleString()}개`}</p>}
+    {s.badges?.map(b=><span className="status" key={b}>{badges[b]||b} {b==="AWARD" && s.awardMedal}</span>)}</div></div>
+    <VisitInfo info={s.info}/>{s.historyNote && <p>{s.historyNote}</p>}
+    {meal && <dl>{[["점심",mealBudget(s.budgetLunch,s.krwPerYen)],["저녁",mealBudget(s.budgetDinner,s.krwPerYen)],["영업시간",s.openingHours],["휴일",s.closedDays||s.holiday],["가까운 역",s.station],["주소",s.address]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+    <OutsideLink url={s.mapsUrl}>구글 지도에서 보기</OutsideLink>
+    {s.googleDetails && <div className="manual-tools">{!meal && <button disabled={!!limit||reviews} onClick={()=>setReviews(true)}>리뷰 보기</button>}
+    <button disabled={!!photoLimit||(!open && !!limit)||photos} onClick={()=>setPhotos(true)}>{s.photo?"사진 더 보기":"사진 보기"}</button></div>}
+    {s.googleDetails && (limit||photoLimit) && <small role="status">{[limit,photoLimit].filter(Boolean).join(" ")}</small>}
+    {props.children}
+    {s.googleDetails && open && !limit && <GoogleDetails {...props} localPhoto={null} photosRequested={photos} reviewsRequested={meal||reviews} heading={<></>}>{null}</GoogleDetails>}
+  </section>;
+}
+function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbackName, visitDate, children, heading, loadDetails = getAttractionDetails, loadPhoto = getAttractionPhoto, detailTitle = "관광지 상세 정보", photoAlt = "관광지 사진", loadingText = "장소 정보를 불러오고 있어요...", renderIntro, renderFacts, localPhoto }) {
   const [state, setState] = useState({ loading: true, data: null, error: "" });
   const [localPhotoFailed, setLocalPhotoFailed] = useState(false);
   const showLocalPhoto = !!externalUrl(localPhoto?.url) && !localPhotoFailed;
   const [attempt, setAttempt] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [,rememberDetailLimit] = usePlaceQuota("details");
   const refreshedExpiredPhoto = useRef(false);
 
   const reload = useCallback(() => {
@@ -90,18 +131,19 @@ export default function AttractionDetails({ attractionId, fallbackName, visitDat
         const data = await loadDetails(attractionId, { signal: controller.signal });
         if (active) setState({ loading: false, data, error: "" });
       } catch (error) {
+        if (active) rememberDetailLimit(error);
         if (active && error.name !== "AbortError") setState({ loading: false, data: null, error: error.message });
       }
     });
     // Nothing is persisted or shared with other detail sessions.
     return () => { active = false; controller.abort(); };
-  }, [attractionId, attempt, loadDetails]);
+  }, [attractionId, attempt, loadDetails, rememberDetailLimit]);
 
   const details = state.data;
   const Intro = renderIntro;
   const Facts = renderFacts;
   const hasGoogle = details && details.hasGoogle !== false;
-  const photos = details?.photos ?? [];
+  const photos = photosRequested ? details?.photos ?? [] : [];
   const index = Math.min(photoIndex, Math.max(photos.length - 1, 0));
   const photo = photos[index];
   const visitDay = visitDate ? WEEKDAYS[new Date(`${visitDate}T12:00:00`).getDay()] : null;
@@ -133,7 +175,7 @@ export default function AttractionDetails({ attractionId, fallbackName, visitDat
       {details.summary && <p className="google-place-summary">{details.summary}</p>}</>}
       </div></div>
       <div className="detail-information-grid">{Facts && <Facts details={details} />}{children}</div>
-      {hasGoogle && <>
+      {hasGoogle && reviewsRequested && <>
       <div className="detail-support-grid">
       <div>
       {details.openingHours?.length > 0 && <section className="google-opening-hours">
@@ -144,6 +186,7 @@ export default function AttractionDetails({ attractionId, fallbackName, visitDat
       </section>}
       {externalUrl(details.websiteUri) && <a className="google-website-link" href={details.websiteUri} target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a>}
       </div>
+      {details.reviewInsights?.menus?.length>0 && <p>리뷰에 자주 나온 메뉴 · {details.reviewInsights.menus.map(menu=>menu.name).join(" · ")}</p>}
       <ReviewInsights insights={details.reviewInsights} reviews={details.reviews} idPrefix={`google-review-${attractionId}`} />
       </div>
       <section className="google-place-reviews">

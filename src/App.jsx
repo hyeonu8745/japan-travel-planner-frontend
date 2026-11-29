@@ -14,6 +14,7 @@ import PosterPage from "./pages/PosterPage";
 import TripSetupPage from "./pages/TripSetupPage";
 import TripsPage from "./pages/TripsPage";
 
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 const PlannerPage = lazy(() => import("./pages/PlannerPage"));
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
 
       {/* 로그인 필요 */}
       <Route element={<RequireAuth />}>
+        <Route path="/admin" element={<Suspense fallback={<EntryLoading>관리자 화면을 여는 중…</EntryLoading>}><AdminPage/></Suspense>}/>
         <Route path="/trips" element={<TripsPage />} />
         <Route path="/trips/new" element={<TripSetupPage />} />
         <Route path="/trips/:tripId/planner" element={

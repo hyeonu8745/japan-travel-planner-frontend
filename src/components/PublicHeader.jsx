@@ -21,6 +21,7 @@ export default function PublicHeader() {
       <nav>
         <Link to="/guide" aria-current={inGuide && !location.hash ? "page" : undefined}>이용 방법</Link>
         <Link to="/guide#criteria" aria-current={inGuide && location.hash === "#criteria" ? "page" : undefined}>추천 기준</Link>
+        {user?.admin && <NavLink to="/admin">관리자</NavLink>}
         <NavLink to="/trips">내 여행</NavLink>
       </nav>
       <div>

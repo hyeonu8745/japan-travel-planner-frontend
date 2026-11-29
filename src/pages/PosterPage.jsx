@@ -1,3 +1,4 @@
+import {getUser} from "../auth/token";
 import { PageEntry } from "../components/EntryLoading";
 import useTripResource from "../hooks/useTripResource";
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -102,6 +103,13 @@ function TripPoster({ tripId }) {
     timer = setTimeout(poll, 5000);
     return () => { controller.abort(); clearTimeout(timer); };
   }, [tripId, poster?.id, poster?.status]);
+  const remaining = poster?.remaining ?? poster?.remainingToday;
+  useEffect(() => {
+    if (remaining !== 0 || getUser()?.admin) return;
+    const day = 86400000;
+    const timer = setTimeout(() => setRetry(n=>n+1), day - (Date.now()+9*3600000) % day + 50);
+    return () => clearTimeout(timer);
+  },[remaining]);
   const generate = async () => {
     if (creatingRef.current || loading || poster?.status === 'GENERATING') return;
     const description = character.trim();
@@ -176,7 +184,7 @@ function TripPoster({ tripId }) {
       <div className="poster-character-field"><label htmlFor="poster-character">캐릭터 <span>(선택)</span></label><div className="poster-character-input"><input id="poster-character" type="text" value={character} maxLength={50} disabled={optionsDisabled} placeholder="예) 안경 쓴 회색 고양이" aria-describedby="poster-character-help" onChange={event => setCharacter(event.target.value)}/><span>{character.length}/50</span></div><p id="poster-character-help">기존 캐릭터 이름 대신 생김새를 설명해주세요. 비워두면 AI가 자유롭게 그려요.</p></div>
     </div>
     </details>
-    <div className="poster-controls"><div className="poster-primary-controls"><button className="poster-create" type="button" disabled={printing || loading || creating || !HAS_ITINERARY.includes(trip?.status) || poster?.status === 'GENERATING' || poster?.remainingToday === 0} onClick={generate}><PanelIcon name="pin"/>{creating ? '요청 중…' : poster?.status === 'GENERATING' ? '포스터 만드는 중…' : poster ? '포스터 다시 만들기' : '포스터 만들기'}</button><span className="poster-remaining">{poster?.remainingToday != null ? `남은 횟수 ${poster.remainingToday}회 · 24시간에 3회` : '24시간에 3회까지 · 남은 횟수는 생성 후 표시돼요'}</span></div><button type="button" className="poster-print" disabled={!canPrint || printing} onClick={print}><PanelIcon name="card"/>{printing ? `PDF 만드는 중… (${pdfProgress.current}/${pdfProgress.total})` : 'PDF로 저장 (전체)'}</button></div>
+    <div className="poster-controls"><div className="poster-primary-controls"><button className="poster-create" type="button" disabled={printing || loading || creating || !HAS_ITINERARY.includes(trip?.status) || poster?.status === 'GENERATING' || (!getUser()?.admin && (poster?.remaining ?? poster?.remainingToday) === 0)} onClick={generate}><PanelIcon name="pin"/>{creating ? '요청 중…' : poster?.status === 'GENERATING' ? '포스터 만드는 중…' : poster ? '포스터 다시 만들기' : '포스터 만들기'}</button><span className="poster-remaining">{getUser()?.admin ? "관리자 · 횟수 제한 없음" : (poster?.remaining ?? poster?.remainingToday) != null ? `남은 횟수 ${poster.remaining ?? poster.remainingToday}회 · 한국 시간 자정 초기화` : '한국 시간 자정에 횟수가 초기화돼요'}</span></div><button type="button" className="poster-print" disabled={!canPrint || printing} onClick={print}><PanelIcon name="card"/>{printing ? `PDF 만드는 중… (${pdfProgress.current}/${pdfProgress.total})` : 'PDF로 저장 (전체)'}</button></div>
     {!loading && trip && !HAS_ITINERARY.includes(trip.status) && <p>일정을 먼저 만들어주세요.</p>}
 
     {poster?.stale && <p className="poster-notice poster-stale">일정이 바뀌었어요. 포스터를 다시 만들까요?</p>}

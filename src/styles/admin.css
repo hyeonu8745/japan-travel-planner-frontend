@@ -1,0 +1,24 @@
+.admin-page {display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px;padding:24px;color:#243946;background:#faf7f2;min-height:75vh}
+.admin-page aside {display:grid;align-content:start;gap:5px}
+.admin-page :is(input,select,button){font:inherit;padding:6px 10px;border:1px solid #d0c5b7;border-radius:6px;background:white}
+.admin-page button[aria-pressed=true]{background:#294752;color:white}
+.admin-scroll{overflow:auto;margin:12px 0}.admin-page table{border-collapse:collapse;font-size:13px;width:100%;background:white}
+.admin-page :is(th,td){padding:8px;border-bottom:1px solid #ddd5ca;text-align:left}.admin-page th{white-space:nowrap}
+.admin-page form{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.admin-editor{position:sticky;bottom:0;padding:16px;background:#fff8ee;border:1px solid #cbbba9;overflow:auto;max-height:45vh}.admin-editor h3{width:100%}
+.admin-page tr[data-status=OVER]{color:#a42d28}.admin-page tr[data-status=AT]{color:#a75316}
+
+.admin-page {max-width:1500px;margin:auto;gap:clamp(16px,3vw,36px);padding:clamp(16px,3vw,40px);background:#f8f5ef}
+.admin-page aside {align-self:start;position:sticky;top:12px}
+.admin-page aside strong {padding:12px 10px;color:#48564e}
+.admin-page aside button {text-align:left;padding:10px 12px;background:transparent;border-color:transparent}
+.admin-page aside button[aria-pressed=true] {background:#294752;color:white}
+.admin-page > section {min-width:0;background:#fffdf9;border:1px solid #dfd7ca;border-radius:14px;padding:clamp(14px,2.4vw,30px)}
+.admin-page h1 {margin:0 0 20px;font-size:26px}
+.admin-page h2 {font-size:18px;margin:24px 0 12px}
+.admin-page form {padding:12px;background:#f7f3eb;border-radius:9px}
+.admin-scroll {border:1px solid #e3dbcf;border-radius:8px}
+.admin-page th {background:#eee9df;color:#374c51}
+.admin-page :is(th,td) {padding:10px 12px}
+.admin-page tbody tr:nth-child(even) {background:#fbfaf6}
+.admin-page meter {accent-color:#45695d}
+@media(max-width:760px){.admin-page{grid-template-columns:minmax(0,1fr)}.admin-page aside{position:static;display:flex;flex-wrap:wrap}.admin-page aside strong{width:100%}}

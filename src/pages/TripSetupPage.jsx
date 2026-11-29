@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { apiRequest } from "../api/client";
 import { createTrip } from "../api/trips";
 import TabiWordmark from "../components/TabiWordmark";
 import "../styles/setupPostcards.css";
@@ -11,8 +12,13 @@ export default function TripSetupPage() {
 
   const handleSubmit = async (payload) => {
     const trip = await createTrip(payload);
+    let manualError;
+    if (payload.planMode === "MANUAL") {
+      try { await apiRequest(`/api/trips/${trip.id}/itinerary/manual`, {method:"POST"}); }
+      catch (error) { manualError = error.message; }
+    }
     navigate(`/trips/${trip.id}/planner`, {
-      state: { initialPrompt: carriedPrompt },
+      state: { initialPrompt: payload.planMode === "MANUAL" ? undefined : carriedPrompt, manualError },
     });
   };
 

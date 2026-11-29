@@ -1,6 +1,6 @@
 import PanelIcon from "./PanelIcon";
 
-const SOURCE_LABELS = { GENERATED: "AI 생성", EDITED: "일정 수정", RESTORED: "이전 버전 복원" };
+const SOURCE_LABELS = { MANUAL: "직접 짜기", GENERATED: "AI 생성", EDITED: "일정 수정", RESTORED: "이전 버전 복원" };
 
 function formatDateTime(value) {
   if (!value) return "";

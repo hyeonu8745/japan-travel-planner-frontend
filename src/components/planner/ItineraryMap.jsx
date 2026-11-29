@@ -350,7 +350,38 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
   return null;
 }
 
-function GoogleDayMap({ apiKey, model, selectedOrder, onShowAll }) {
+function FacilityPins({items}) {
+  const map = useMap();
+  const maps = useMapsLibrary("maps");
+  const core = useMapsLibrary("core");
+  useEffect(() => {
+    if (!map || !maps || !core || !items?.length) return;
+    const bounds = new core.LatLngBounds();
+    const pins = items.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng)).map(place => {
+      const position = new core.LatLng(place.lat, place.lng);
+      bounds.extend(position);
+      const label = document.createElement("span");
+      label.className = "facility-map-pin";
+      label.textContent = place.name || place.typeLabel || "편의 시설";
+      const pin = new maps.OverlayView();
+      pin.onAdd = () => pin.getPanes().floatPane.append(label);
+      pin.draw = () => {
+        const pixel = pin.getProjection()?.fromLatLngToDivPixel(position);
+        if (!pixel) return;
+        label.style.left = pixel.x + "px";
+        label.style.top = pixel.y + "px";
+      };
+      pin.onRemove = () => label.remove();
+      pin.setMap(map);
+      return pin;
+    });
+    if (pins.length === 1) { map.panTo(bounds.getCenter()); map.setZoom(16); }
+    else if (pins.length) map.fitBounds(bounds, 66);
+    return () => pins.forEach(pin => pin.setMap(null));
+  }, [map, maps, core, items]);
+  return null;
+}
+function GoogleDayMap({ facilities, apiKey, model, selectedOrder, onShowAll }) {
   const [routeCache] = useState(() => createRouteCache());
   const [routeFailures, setRouteFailures] = useState(0);
   const [status, setStatus] = useState("loading");
@@ -370,9 +401,10 @@ function GoogleDayMap({ apiKey, model, selectedOrder, onShowAll }) {
   return <>
     <APIProvider apiKey={apiKey} language="ko" region="JP" onLoad={() => setStatus((previous) => previous === "error" ? previous : "ready")} onError={() => setStatus("error")}>
       <MapBoundary>
-        <Map defaultCenter={model.points[0].position} defaultZoom={13} maxZoom={18} gestureHandling="cooperative"
+        <Map defaultCenter={model.points[0]?.position ?? facilities?.[0]} defaultZoom={13} maxZoom={18} gestureHandling="cooperative"
           mapTypeControl={false} streetViewControl={false} fullscreenControl zoomControl style={{ width: "100%", height: "100%" }}>
-          <DayMapGeometry model={model} selectedOrder={selectedOrder} routeCache={routeCache} onRouteFailures={setRouteFailures} onShowAll={onShowAll} />
+          <FacilityPins items={facilities}/>
+          {model.points.length>0 && <DayMapGeometry model={model} selectedOrder={selectedOrder} routeCache={routeCache} onRouteFailures={setRouteFailures} onShowAll={onShowAll} />}
         </Map>
       </MapBoundary>
     </APIProvider>
@@ -395,7 +427,7 @@ function RouteKey({ mode, color, label, approximate = false }) {
   </span>;
 }
 
-export default function ItineraryMap({ accommodation, day, selectedOrder = null, onShowAll }) {
+export default function ItineraryMap({ facilityControls, facilities, accommodation, day, selectedOrder = null, onShowAll }) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
   const model = useMemo(() => buildMapDay(accommodation, day), [accommodation, day]);
   const sampleColor = mode => routeColor(mode, Math.max(0, model.segments.findIndex(s => s.mode === mode)));
@@ -403,10 +435,11 @@ export default function ItineraryMap({ accommodation, day, selectedOrder = null,
   const approximate = model.segments.some(s => s.mode === "TRANSIT" && !s.transitLegs?.length);
   return <section className="map itinerary-map google-itinerary-map" aria-label="오늘의 일정 지도">
     <div className="google-map-canvas">
-      {!day ? <MapMessage>일정을 만들면 선택한 날짜의 지도가 표시돼요.</MapMessage>
+      {!day && !facilities?.length ? <MapMessage>일정을 만들면 선택한 날짜의 지도가 표시돼요.</MapMessage>
         : !apiKey ? <MapMessage>Google 지도 키가 아직 설정되지 않았어요. 지도 설정 후 개발 서버를 다시 실행해주세요.</MapMessage>
-          : !model.points.length ? <MapMessage>이 날짜에는 지도에 표시할 좌표가 없어요.</MapMessage>
-            : <GoogleDayMap apiKey={apiKey} model={model} selectedOrder={selectedOrder} onShowAll={onShowAll} />}
+          : !model.points.length && !facilities?.length ? <MapMessage>이 날짜에는 지도에 표시할 좌표가 없어요.</MapMessage>
+            : <GoogleDayMap facilities={facilities} apiKey={apiKey} model={model} selectedOrder={selectedOrder} onShowAll={onShowAll} />}
+      {facilityControls}
       {day && <div className="google-route-legend" aria-label="이동수단 범례"><RouteKey mode="WALK" label="도보" color={sampleColor("WALK")} />
         <RouteKey mode="DRIVE" label="차량" color={sampleColor("DRIVE")} />
         {(transitColor || !approximate) && <RouteKey mode="TRANSIT" label="대중교통" color={transitColor || "#788695"} />}

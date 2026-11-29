@@ -44,7 +44,7 @@ function ItineraryArt({ name, className = "" }) {
  * - onOpenDetail(stop): "상세 보기"를 눌렀을 때
  * 서버가 계산한 값을 그대로 보여주기만 한다 (시각, 이동, 여유 시간, 빠진 장소, 안내)
  */
-export default function DayTimeline({ day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, readOnly = false, busy = false, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
+export default function DayTimeline({ facilityGuide, day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, readOnly = false, busy = false, onMeal, onOptimize, onStay, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
   const dragIndex = useRef(null);
   const [dragging, setDragging] = useState(null);
   const canEdit = !readOnly && !busy;
@@ -88,6 +88,14 @@ export default function DayTimeline({ day, trip, accommodation, onOpenDetail, se
         </div>
       </details>}
 
+      {facilityGuide}
+      {!readOnly && <div className="manual-tools">{day.windowStart && day.windowEnd && <span>{day.windowStart.slice(0,5)} – {day.windowEnd.slice(0,5)}</span>}
+        {["LUNCH","DINNER","CAFE"].filter(type=>!day.stops.some(stop=>stop.type===type)).map(type=>{
+          const time={LUNCH:"12:00",CAFE:"15:00",DINNER:"18:00"}[type];
+          const index=day.stops.findIndex(stop=>stop.arrival>=time);
+          return <button key={type} disabled={busy} onClick={()=>onMeal(type,index<0?day.stops.length:index)}>{{LUNCH:"점심",DINNER:"저녁",CAFE:"카페"}[type]} 추천 보기</button>;
+        })}
+        {day.stops.length>1 && <button disabled={busy} onClick={onOptimize}>동선 정리</button>}</div>}
       <ol className="timeline-list">
         <TransferRows day={day} position="BEFORE"/>
         {rows.map((row) => {
@@ -196,7 +204,8 @@ export default function DayTimeline({ day, trip, accommodation, onOpenDetail, se
                 </div>}
                 {onOpenDetail && <button type="button" disabled={busy} onClick={() => onOpenDetail(stop)}>상세 보기 <span aria-hidden="true">›</span></button>}
               </div>
-                {!readOnly && days?.length>1 && <MoveStop days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
+                {!readOnly && <form className="manual-tools" onSubmit={event=>{event.preventDefault();onStay(stop.id,Number(event.currentTarget.elements.minutes.value));}}><label>체류 시간 <input key={stop.stayMinutes} name="minutes" type="number" min="10" max="600" required defaultValue={stop.stayMinutes}/>분</label><button disabled={busy}>저장</button></form>}
+                {!readOnly && days?.length>1 && <MoveStop manual={trip.planMode === "MANUAL"} days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
               </div>
             </li>
           );

@@ -31,6 +31,9 @@ import { getUser } from "../auth/token";
 import TabiWordmark from "../components/TabiWordmark";
 import TripConditionsDialog from "../components/planner/TripConditionsDialog";
 import ChatPanel from "../components/planner/ChatPanel";
+import { apiRequest } from "../api/client";
+import Facilities, { LuggageNotes } from "../components/planner/Facilities";
+import useTripResource from "../hooks/useTripResource";
 import DayTimeline from "../components/planner/DayTimeline";
 import PreferencePanel from "../components/planner/PreferencePanel";
 import GeneratingOverlay from "../components/planner/GeneratingOverlay";
@@ -100,13 +103,25 @@ function TripPlanner({tripId}) {
   const previewVersion = previewItinerary?.version ?? null;
   const currentDay = displayedItinerary?.days.find((day) => day.dayNumber === dayNumber)
     ?? displayedItinerary?.days[0];
+  const [facilityPins,setFacilityPins]=useState(null);
+  const loadStays=useCallback(options=>apiRequest(`/api/trips/${tripId}/facilities/around-stays`,options),[tripId]);
+  const facilities=useTripResource(`${tripId}:${trip?.startDate}:${trip?.endDate}:${JSON.stringify(trip?.stays)}:${trip?.accommodationName}:${trip?.accommodationAddress}`,loadStays,Boolean(trip));
+  const showFacilityPins = useCallback(pins => setFacilityPins({dayNumber,pins}), [dayNumber]);
+  const stays = facilities.data?.stays ?? [];
+  const date = currentDay?.date ?? trip?.startDate;
+  const activeStay = stays.find(stay => stay.from <= date && date < stay.to)
+    ?? (date === stays.at(-1)?.to ? stays.at(-1) : null);
+  const mapStay = Number.isFinite(activeStay?.lat) && Number.isFinite(activeStay?.lng) ? activeStay : displayedItinerary?.accommodation;
+  const facilityGuide = <LuggageNotes notes={(facilities.data?.luggage ?? []).filter(n => n.dayNumber === dayNumber)} onPins={showFacilityPins}/>;
+  const facilityControls = <Facilities key={tripId+":"+dayNumber} day={currentDay} stay={mapStay} onPins={showFacilityPins} error={facilities.error} retry={facilities.reload}/>;
   const selectedStop = currentDay?.stops.find((stop) => stop.order === selectedOrder);
   const mapSelectedOrder = selectedOrder ?? (timelineSelection?.dayNumber === currentDay?.dayNumber && currentDay?.stops.some((stop) => stop.order === timelineSelection.order) ? timelineSelection.order : null);
   const nextStop = selectedStop ? currentDay.stops[currentDay.stops.indexOf(selectedStop) + 1] : null;
   const editable = !previewItinerary && !busy && trip?.status !== "READY_TO_GENERATE";
 
   useEffect(() => {
-    if (location.state?.initialPrompt) navigate(location.pathname, { replace: true, state: null });
+    if (location.state?.manualError) setNotice(location.state.manualError);
+    if (location.state?.initialPrompt || location.state?.manualError) navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -193,13 +208,13 @@ function TripPlanner({tripId}) {
     if (reply.mode !== "EDIT") getPreferences(tripId).then(setPreference).catch(() => {});
   };
 
-  const startGeneration = async () => {
+  const startGeneration = async (manual = false) => {
     if (previewItinerary || !acquireMutation()) return;
     closeCandidates();
     setAttempt((value) => value + 1);
     setGeneration({ status: "running", error: null });
     try {
-      applyItinerary(await generateItinerary(tripId));
+      applyItinerary(manual === true ? await apiRequest(`/api/trips/${tripId}/itinerary/manual`, {method:"POST"}) : await generateItinerary(tripId));
       setChatRefreshVersion((value) => value + 1);
       setTrip((previous) => ({ ...previous, status: "AWAITING_CONFIRMATION" }));
       setPreviewItinerary(null);
@@ -211,12 +226,12 @@ function TripPlanner({tripId}) {
       catch (err) { setNotice(err.message); }
     } catch (err) {
       await handleApiError(err);
-      setGeneration({ status: "failed", error: { status: err.status, message: err.message } });
+      setGeneration({ status: "failed", manual: manual === true, error: { status: err.status, message: err.message } });
     } finally { releaseMutation(); }
   };
 
   const handleRegenerate = () => {
-    if (window.confirm("일정을 다시 만들까요?\n새 버전이 만들어지고 이전 일정은 남아 있어요. 여행당 하루 5번까지 만들 수 있어요.")) startGeneration();
+    if (window.confirm(trip.planMode === "MANUAL" ? "지금까지 직접 짠 일정 대신 AI가 새로 짜요. 지금 일정은 이력에 남아요." : "일정을 다시 만들까요?\n새 버전이 만들어지고 이전 일정은 남아 있어요. 하루 생성 횟수는 한국 시간 자정에 초기화돼요.")) startGeneration();
   };
 
   const openConditions = async () => {
@@ -286,7 +301,9 @@ function TripPlanner({tripId}) {
       return;
     }
     try {
-      const data = kind === "add"
+      const data = ["LUNCH","DINNER","CAFE"].includes(kind)
+        ? await apiRequest(`/api/trips/${tripId}/itinerary/days/${currentDay.dayNumber}/meal-suggestions?type=${kind}&position=${position}`)
+        : kind === "add"
         ? await getAttractionInsertionCandidates(tripId, currentDay.dayNumber, position)
         : kind === "restaurant" ? await getRestaurantCandidates(tripId, selectedStop.id)
           : await getAttractionCandidates(tripId, selectedStop.id);
@@ -318,6 +335,9 @@ function TripPlanner({tripId}) {
       closeCandidates(); return;
     }
     const kind = alternative ? "restaurant" : candidates.kind;
+    if (["LUNCH","DINNER","CAFE"].includes(kind)) {
+      return mutateItinerary(() => addPlace(tripId,currentDay.dayNumber,{source:"OUR_DATA",kind:kind === "CAFE" ? "CAFE" : "RESTAURANT",id,stopType:kind,position:candidates.position,version:itinerary.version}),{clearSelection:true});
+    }
     if (kind !== "add" && !selectedStop?.id) return;
     setReplacingId(id);
     await mutateItinerary(() => kind === "add"
@@ -328,7 +348,7 @@ function TripPlanner({tripId}) {
   };
 
   const handleDeleteStop = () => {
-    if (!editable || !selectedStop || currentDay.stops.length <= 1) return;
+    if (!editable || !selectedStop || (trip.planMode !== "MANUAL" && currentDay.stops.length <= 1)) return;
     if (!window.confirm(`${displayName(selectedStop)}을(를) 일정에서 삭제할까요?\n삭제하면 새 버전이 만들어지고 이전 일정은 변경 이력에 남습니다.`)) return;
     mutateItinerary(() => deleteItineraryStop(tripId, selectedStop.id), { clearSelection: true });
   };
@@ -458,10 +478,11 @@ function TripPlanner({tripId}) {
       <header className="app-head">
         <div className="brand planner-brand"><TabiWordmark /></div>
         <div className="trip"><b>{trip.title}</b>{trip.baseCityLabel && <small>기준 도시: {trip.baseCityLabel}</small>}<span>{days[0]} — {days[days.length - 1]} · {STATUS_LABELS[trip.status]}</span></div>
-        <div className="actions">
+        <div className="actions">{user?.admin && <Link to="/admin">관리자</Link>}
           <WeatherStrip weather={weather} onRainPlan={openRainPlan} canOpenRainPlan={canOpenRainPlan}/>
           {trip.status === "AWAITING_CONFIRMATION" && !previewItinerary && <div className="planner-ready-compact" aria-label="일정 완성 확인" title="일정이 준비됐어요. 확인한 뒤 완성을 눌러주세요. 지금도 채팅과 버튼으로 수정할 수 있어요."><span>일정 준비됨</span><button type="button" disabled={busy || !hasItinerary} onClick={handleConfirm}>{confirming ? "확인 중…" : "완성"}</button></div>}
           <Link to="/trips">내 여행</Link>
+          {!previewItinerary && <button disabled={busy} onClick={() => { if ((!hasItinerary && !HAS_ITINERARY.includes(trip.status)) || window.confirm("빈 일정으로 다시 시작할까요? 현재 일정은 이력에 남아요.")) startGeneration(true); }}>직접 짜기</button>}
           {hasItinerary && <button className="planner-generate" type="button" disabled={busy || !!previewItinerary} onClick={handleRegenerate}>일정 다시 만들기</button>}
           {hasItinerary && !previewItinerary && <Link to={`/trips/${tripId}/poster`}>포스터 만들기</Link>}
           <i>{user?.nickname?.charAt(0) ?? "?"}</i>
@@ -488,7 +509,7 @@ function TripPlanner({tripId}) {
           : days.map((label, index) => <button key={label} type="button" disabled>DAY {index + 1}<span>{label}</span></button>)}
       </nav>
       <main className={`workspace planner-map-layout${!hasItinerary || chatOpen ? " has-chat" : ""}${showTimeline && selectedStop && !candidates.kind ? " has-place-detail" : ""}`}>
-        <ItineraryMap accommodation={displayedItinerary?.accommodation} day={currentDay} selectedOrder={mapSelectedOrder} onShowAll={() => setTimelineSelection(null)} />
+        <ItineraryMap facilityControls={facilityControls} facilities={facilityPins?.dayNumber===dayNumber ? facilityPins.pins : undefined} accommodation={mapStay} day={currentDay} selectedOrder={mapSelectedOrder} onShowAll={() => setTimelineSelection(null)} />
         {panel === "budget" && hasItinerary && !history.open ? <BudgetPanel budget={extras.budget} loading={extras.loading} error={extras.budgetError} onRetry={extras.reload} itinerary={itinerary} busy={busy} onOpenMeal={(number, order) => { closeCandidates(); setDayNumber(number); setSelectedOrder(order); setPanel("plan"); }} /> : panel === "excluded" && !history.open ? <ExcludedRestaurants restaurants={extras.excluded} loading={extras.loading} error={extras.excludedError} onRetry={extras.reload} busy={busy} readOnly={!!previewItinerary} removingId={allowingRestaurant} onAllow={handleAllowRestaurant} onClose={() => setPanel("plan")} /> : history.open ? <ItineraryHistory
           versions={history.versions} loading={history.loading} error={history.error}
           currentVersion={itinerary?.version} previewVersion={previewVersion} restoringVersion={restoringVersion}
@@ -496,35 +517,36 @@ function TripPlanner({tripId}) {
           onClose={closeHistory}
         /> : showTimeline ? (
           candidates.kind ? (
-            candidates.kind === "restaurant" ? <RestaurantCandidates finder={directFinder} visitDate={currentDay.date} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
-              : <AttractionCandidates finder={directFinder} mode={candidates.kind === "add" ? "add" : "replace"} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
+            ["restaurant","LUNCH","DINNER","CAFE"].includes(candidates.kind) ? <RestaurantCandidates adding={candidates.kind !== "restaurant"} finder={candidates.kind === "restaurant" ? directFinder : null} visitDate={currentDay.date} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
+              : <AttractionCandidates onRetry={()=>openCandidates(candidates.kind,candidates.position)} finder={directFinder} mode={candidates.kind === "add" ? "add" : "replace"} data={candidates.data} loading={candidates.loading} error={candidates.error} replacingId={replacingId} onReplace={handleCandidate} onClose={closeCandidates} />
           ) : selectedStop ? <PlaceDetail
             stop={selectedStop} nextStop={nextStop} readOnly={!!previewItinerary || trip.status === "READY_TO_GENERATE"} busy={busy}
-            canDelete={currentDay.stops.length > 1} onDelete={handleDeleteStop}
+            canDelete={trip.planMode === "MANUAL" || currentDay.stops.length > 1} onDelete={handleDeleteStop}
             warnings={currentDay.warnings}
             visitDate={currentDay.date}
             onBack={() => { setSelectedOrder(null); closeCandidates(); }}
             onOpenCandidates={() => openCandidates("restaurant")}
             onReplaceAlternative={(id) => handleCandidate(id, true)} replacingId={replacingId}
             onOpenAttractionCandidates={() => openCandidates("attraction")}
-          /> : <DayTimeline key={`${currentDay.dayNumber}-${displayedItinerary.version}`} day={currentDay} trip={trip} onRoute={chooseRoute} days={displayedItinerary.days} onMove={moveToDay}
+          /> : <DayTimeline facilityGuide={facilityGuide} key={`${currentDay.dayNumber}-${displayedItinerary.version}`} day={currentDay} trip={trip} onMeal={openCandidates} onOptimize={() => mutateItinerary(() => apiRequest(`/api/trips/${tripId}/itinerary/days/${currentDay.dayNumber}/optimize`, {method:"POST", body:{version:itinerary.version}}))}
+            onStay={(id,minutes) => mutateItinerary(() => apiRequest(`/api/trips/${tripId}/itinerary/stops/${id}/stay`, {method:"PUT",body:{minutes,version:itinerary.version}}))} onRoute={chooseRoute} days={displayedItinerary.days} onMove={moveToDay}
             weatherDay={weatherForDay(weather.data,currentDay)} onRainPlan={()=>openRainPlan(currentDay.dayNumber)}
             accommodation={displayedItinerary.accommodation} onOpenDetail={(stop) => openDetail(stop.order)}
             selectedOrder={mapSelectedOrder} onSelectStop={(stop) => setTimelineSelection({ dayNumber: currentDay.dayNumber, order: stop.order })}
             readOnly={!!previewItinerary || trip.status === "READY_TO_GENERATE"} busy={busy} onReorder={handleReorder} onAdd={(position) => openCandidates("add", position)}
           />
-        ) : <PreferencePanel preference={preference} onOpenChat={() => setChatOpen(true)} />}
+        ) : !hasItinerary ? <div className="preference-with-stays">{facilityGuide}<PreferencePanel preference={preference} onOpenChat={() => setChatOpen(true)} /></div> : <PreferencePanel preference={preference} onOpenChat={() => setChatOpen(true)} />}
         <div className="planner-chat-dock" hidden={hasItinerary && !chatOpen}>
         {hasItinerary && <button className="planner-chat-close" type="button" aria-label="AI 대화 닫기" onClick={() => setChatOpen(false)}>×</button>}
         <ChatPanel tripId={tripId} refreshVersion={chatRefreshVersion} initialPrompt={initialPrompt} initialReady={trip.status === "READY_TO_GENERATE"}
           tripStatus={trip.status} disabled={busy} readOnly={!!previewItinerary}
           isOpen={!hasItinerary || chatOpen} onSendStart={acquireMutation} onSendEnd={releaseMutation}
-          onTurn={handleTurn} onGenerate={startGeneration} />
+          onTurn={handleTurn} onGenerate={trip.planMode === "MANUAL" && itinerary ? handleRegenerate : startGeneration} />
         </div>
       </main>
       {rainDay != null && <RainPlanDialog key={`${tripId}:${rainDay}:${itinerary?.version}`} tripId={tripId} dayNumber={rainDay} onClose={()=>setRainDay(null)} onApply={handleRainApply}/>}
       {conditions && <TripConditionsDialog conditions={conditions} busy={busy} onClose={closeConditions} onSave={saveConditions} />}
-      {generation.status !== "idle" && <GeneratingOverlay key={attempt} error={generation.error} onRetry={startGeneration} onClose={() => setGeneration({ status: "idle", error: null })} />}
+      {generation.status !== "idle" && <GeneratingOverlay key={attempt} error={generation.error} onRetry={() => startGeneration(generation.manual)} onClose={() => setGeneration({ status: "idle", error: null })} />}
     </div>
   );
 }

@@ -28,12 +28,12 @@ export default function StayFields({values:v,regions,setValues,disabled,saved}) 
   return <fieldset className="stay-editor" disabled={disabled}>
     {stays.map((s,i)=>{const city=cities.find(c=>c.code===s.city);
       const move=i>0 && saved?.[i]?.city===s.city && saved?.[i-1]?.city===stays[i-1]?.city?saved[i]?.moveIn:null;
-      return <section key={i}><h4>{i+1}번째 숙소</h4>
+      return <section key={i}><header className="stay-heading"><strong>{i+1}번째 숙소</strong><span>{[city?.label, i === 0 ? v.accommodationName : s.name].filter(Boolean).join(" · ")}</span></header>
       {i>0 && <><label>숙소 도시<select value={s.city} required onChange={e=>edit(i,{city:e.target.value,dayTripCities:[]})}>{cities.filter(c=>canMove(stays[i-1].city,c.code,regions)).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
       <label>숙소 이름<input required maxLength={255} value={s.name} onChange={e=>edit(i,{name:e.target.value})}/></label>
       <label>숙소 주소<input maxLength={500} value={s.address||""} onChange={e=>edit(i,{address:e.target.value||null})}/></label>
       {move && <p>{move.fromStation} → {move.toStation} · {move.label} · {move.minutes}분 · {move.verified===false?"운임 확인 중":move.fareYen?.toLocaleString()+"엔"}</p>}
-      {(city?.dayTrips??[]).map(d=><label key={d.city}><input type="checkbox" checked={s.dayTripCities.includes(d.city)} disabled={!s.dayTripCities.includes(d.city)&&s.dayTripCities.length>=3} onChange={()=>edit(i,{dayTripCities:s.dayTripCities.includes(d.city)?s.dayTripCities.filter(c=>c!==d.city):[...s.dayTripCities,d.city]})}/>{d.label} 당일치기</label>)}</>}
+      {Boolean(city?.dayTrips?.length) && <fieldset className="stay-excursions"><legend>이 숙소에서 당일치기</legend>{city.dayTrips.map(d=><label key={d.city}><input type="checkbox" checked={s.dayTripCities.includes(d.city)} disabled={!s.dayTripCities.includes(d.city)&&s.dayTripCities.length>=3} onChange={()=>edit(i,{dayTripCities:s.dayTripCities.includes(d.city)?s.dayTripCities.filter(c=>c!==d.city):[...s.dayTripCities,d.city]})}/>{d.label}</label>)}</fieldset>}</>}
       <p>체크인 {i===0?v.startDate:stays[i-1].checkOut}</p>
       {i===stays.length-1?<p>체크아웃 {v.endDate}</p>:<label>체크아웃<input required type="date" value={s.checkOut} onChange={e=>update(stays.map((item,j)=>j===i?{...item,checkOut:e.target.value}:j===i+1?{...item,checkIn:e.target.value}:item))}/></label>}
       </section>})}

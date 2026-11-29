@@ -1,6 +1,6 @@
 import { externalUrl } from "../../utils/travelPresentation";
 export function OutsideLink({url,children}) {
-  const href=externalUrl(url);
+  const href=externalUrl(url) || (typeof url === "string" && /^[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]|$)/i.test(url) ? externalUrl("https://"+url) : null);
   return href && <a href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;
 }
 export default function VisitInfo({info}) {

@@ -66,3 +66,16 @@
   .setup-cover nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
   .setup-cover nav a { font-size:.9rem; padding-block:9px; }
 }
+
+.conditions-form .stay-editor:has(section) {background:transparent;border:0;padding:0}
+.conditions-form .stay-editor section {margin:16px 0;padding:16px;border:1px solid #d5c4af;border-radius:12px}
+.stay-editor .stay-heading {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:#f4ecdf;border-radius:7px;padding:10px 12px;margin-bottom:12px;color:#314650}
+.stay-heading span {font-size:13px;overflow-wrap:anywhere}
+.stay-editor .stay-excursions {display:flex;flex-wrap:wrap;gap:8px 14px;border:0;margin:12px 0;padding:0;min-width:0}
+.stay-excursions legend {margin-bottom:6px}
+.conditions-form .stay-editor > button {margin:0 8px 6px 0}
+.conditions-form .taste-fields .visited-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px}
+.conditions-form .visited-grid .place-choice {padding:10px;gap:12px;line-height:1.45;color:#243c49;border-radius:8px}
+.conditions-form .place-choice img {width:60px;height:60px;flex:none;border-radius:5px}
+.conditions-form .place-choice span {min-width:0;overflow-wrap:anywhere}
+.conditions-form .place-choice small {color:#57656b}

@@ -26,10 +26,10 @@ function publish(next) {
   for (const listener of listeners) listener();
 }
 
-export function saveAuth({ accessToken, userId, nickname, email }, { refreshed = false } = {}) {
+export function saveAuth({ accessToken, userId, nickname, email, admin = false }, { refreshed = false } = {}) {
   publish({
     accessToken,
-    user: { userId, nickname, email },
+    user: { userId, nickname, email, admin },
     message: "",
     version: session.version + (refreshed ? 0 : 1),
   });

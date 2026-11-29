@@ -69,7 +69,9 @@ export default function TripConditionsForm({
       validateDestination({...values,stays}, catalogue.regions);
       await onSubmit({
         ...values,
-        stays, dayTripCities: stays.length ? [] : values.dayTripCities,
+        planMode: values.planMode ?? initialValues?.planMode ?? "AUTO",
+        stays: values.planMode === "MANUAL" ? stays.map(stay=>({...stay,dayTripCities:[]})) : stays,
+        dayTripCities: stays.length || values.planMode === "MANUAL" ? [] : values.dayTripCities,
         ...flightRequestFields(values),
         travelers: Number(values.travelers),
         budget: Number(values.budget),
@@ -264,7 +266,7 @@ export default function TripConditionsForm({
             {regionPicker}
             {flights}
             <section className="profile-form-group"><h3><PanelIcon name="bed"/>숙소</h3><div className="profile-field-grid">{cityPicker}{controls.slice(6, 8)}</div></section>
-            {dayTripPicker}{stayFields}
+            {(values.planMode ?? initialValues?.planMode) !== "MANUAL" && dayTripPicker}{stayFields}
             <section className="profile-form-group profile-interests"><h3><PanelIcon name="heart"/>관심사와 참고 사항</h3>{tasteFields}<div className="profile-field-grid">{controls.slice(8)}</div></section>
             {error && <p className="profile-form-error" role="alert">{error}</p>}
           </div>
@@ -281,14 +283,14 @@ export default function TripConditionsForm({
             <section id="setup-stays" className="setup-group">
               <h2><PanelIcon name="bed"/>숙소와 당일치기</h2>
               <div className="form-grid">{cityPicker}{controls.slice(6, 8)}</div>
-              {dayTripPicker}{stayFields}
+              {(values.planMode ?? initialValues?.planMode) !== "MANUAL" && dayTripPicker}{stayFields}
             </section>
             <section id="setup-preferences" className="setup-group">
               <h2><PanelIcon name="heart"/>여행 취향</h2>
               <div className="form-grid travel-method-fields">{controls.slice(4, 6)}</div>{transit}
               {tasteFields}{controls.slice(8)}
             </section>
-            <p className="setup-edit-note">저장한 뒤에도 플래너의 ‘여행 조건’에서 수정할 수 있어요.</p>
+            <Choices label="일정은 어떻게 짤까요?" options={[["AUTO","AI가 짜 주기"],["MANUAL","내가 직접 짜기"]]} value={values.planMode ?? "AUTO"} onChange={planMode => setValues(previous => ({ ...previous, planMode }))}/><p className="setup-edit-note">저장한 뒤에도 플래너의 ‘여행 조건’에서 수정할 수 있어요.</p>
             {error && <p style={errorStyle} role="alert">{error}</p>}
           </>
         )}

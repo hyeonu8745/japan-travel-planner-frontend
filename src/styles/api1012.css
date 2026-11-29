@@ -15,3 +15,28 @@
 .planner-ready-compact>button:focus-visible{outline:2px solid #3287d8;outline-offset:3px;}
 .planner-ready-compact>button:disabled{opacity:.5;cursor:default;}
 @media(max-width:600px){.planner-ready-compact>span{display:none;}}
+
+.manual-tools,.facility-guide,.place-summary {margin:10px 16px;padding:10px 12px;background:#fffaf2;border:1px solid #ded5c9;border-radius:9px;color:#253c48}
+.manual-tools {display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.timeline-stop-surface>.manual-tools {grid-column:1/-1;margin:0}
+.manual-tools input {width:5em}
+.manual-tools button,.facility-guide button,.facility-guide select {font:inherit;padding:5px 8px;border:1px solid #cbbfab;border-radius:5px;background:#fff;color:inherit}
+.facility-guide {font-size:12px}.facility-guide summary {cursor:pointer;padding:5px 0}.facility-guide li {margin:5px 0}
+.place-summary dl>div {display:flex;gap:12px;padding:4px}.place-summary dt {min-width:5em}.place-summary dd {margin:0}
+.preference-with-stays {min-width:0;min-height:0;overflow:auto}
+
+.google-map-canvas .map-facilities {position:absolute;z-index:2;top:82px;left:10px;max-width:min(320px,calc(100% - 66px));max-height:55%;overflow:auto;background:#fffdf9f7;border:1px solid #d5ccbc;border-radius:10px;padding:7px;box-shadow:0 2px 8px #182c361a;color:#233c49;font-size:12px}
+.facility-types {display:flex;gap:5px;overflow-x:auto;padding:2px}
+.map-facilities button,.map-facilities select {font:inherit;border:1px solid #d4c9b8;background:white;border-radius:6px;color:inherit;padding:5px 7px}
+.facility-types button {flex:none}
+.facility-types button[aria-pressed=true] {color:white;background:#284953}
+.facility-map-pin {
+  position:absolute; transform:translate(-50%,calc(-100% - 5px)); pointer-events:none;
+  padding:4px 8px; background:#254a49; color:white; border:1px solid white;
+  border-radius:7px; box-shadow:0 1px 4px #172b3360; white-space:nowrap; font:600 12px/1.4 system-ui,sans-serif;
+}
+.facility-map-pin::after {
+  content:""; position:absolute; left:50%; bottom:-5px; width:8px; height:8px;
+  background:#254a49; border-right:1px solid white; border-bottom:1px solid white;
+  transform:translateX(-50%) rotate(45deg);
+}

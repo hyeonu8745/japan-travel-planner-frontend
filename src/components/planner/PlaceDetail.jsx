@@ -1,4 +1,4 @@
-import VisitInfo, { OutsideLink } from "./VisitInfo";
+import { OutsideLink } from "./VisitInfo";
 import { STOP_KIND_LABELS, cafeBudgetLabel } from '../../utils/stopPresentation';
 import { useState } from "react";
 import { useToast } from "../toastContext";
@@ -186,7 +186,7 @@ export default function PlaceDetail({
           </section>}
         </RestaurantDetails> : (
           <AttractionDetails key={stop.id} attractionId={place.id} fallbackName={stop.name} localPhoto={place.photo} visitDate={visitDate} heading={heading}>
-        <VisitInfo info={stop.attraction?.info}/>
+
             {scheduleInfo}
           </AttractionDetails>
         )}
