@@ -127,10 +127,21 @@
   width: 100%; height: 100%; object-fit: contain; margin: 0;
 }
 @media (max-width: 700px) {
-  .guide-reader nav, .criteria-reader nav {
+  .criteria-reader nav { padding: 4px; }
+  .guide-reader nav {
     flex-wrap: nowrap; overflow-x: auto; padding: 4px;
   }
   .guide-reader nav button, .criteria-reader nav button {
     flex: none; min-height: 40px; align-items: center;
   }
+}
+
+.guide-stage { display:grid; gap:2px; }
+.guide-stage h3 { margin:0; padding:8px 10px 4px; color:#765537; font-size:13px; }
+.guide-stage + .guide-stage { border-top:1px solid var(--guide-line); margin-top:4px; }
+.criteria-answer { margin:8px 0 16px; padding-left:12px; border-left:3px solid var(--guide-teal); line-height:1.65; }
+@media(max-width:700px) {
+  .guide-reader nav {display:grid;gap:6px;}
+  .guide-stage {display:flex;flex-wrap:wrap;gap:4px;}
+  .guide-stage h3 {width:100%;}
 }

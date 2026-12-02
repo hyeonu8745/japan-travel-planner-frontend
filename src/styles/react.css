@@ -490,31 +490,77 @@ label.check input {
 
 
 
-.attraction-candidates-panel {
-
-  overflow: auto;
-
-  padding: 24px;
-
-}
-
-
-
-.attraction-candidates-panel > header {
-
-  height: auto;
-
-  padding: 0 0 18px;
-
-  border-bottom: 1px solid var(--l);
-
+.planner-v2 .attraction-candidates-panel {
   display: flex;
-
-  justify-content: space-between;
-
-  align-items: flex-start;
-
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: auto;
+  padding: 24px;
 }
+
+.attraction-candidate-finder { flex: none; max-height: 42dvh; overflow-y: auto; }
+.attraction-candidates-panel > .candidate-list {
+  flex: 1 1 0;
+  min-height: min(120px, 20dvh);
+  max-height: 72dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+
+
+
+.planner-v2 .attraction-candidates-panel > header {
+  flex:none; height:auto; min-height:0; padding:0 0 10px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border-bottom:1px solid #ded7cb;
+}
+.attraction-candidates-panel > header h2 {margin:0;font-size:20px;line-height:1.35}
+.planner-v2 .attraction-candidates-panel > header button {width:32px;height:32px;padding:0;border:1px solid #d7cfc0;border-radius:7px;color:#354e52;background:#fffdf9;font-size:19px}
+.attraction-candidate-finder {container-type:inline-size}
+.direct-place .place-search {display:contents}
+.direct-place fieldset > *, .direct-place .place-search > * {min-width:0;grid-column:1/-1}
+.direct-place .place-search-results {
+  display:grid;
+  grid-auto-rows:max-content;
+  gap:6px;
+  max-height:min(28dvh, 16rem);
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  padding:2px;
+}
+.attraction-candidate-finder:has(.place-search[data-searching=true], .direct-selection) {
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+}
+.attraction-candidate-finder:has(.place-search[data-searching=true], .direct-selection) ~ :is(.candidate-list,.candidate-state,.candidate-info) {
+  display:none;
+}
+.attraction-candidate-finder .place-search-results {
+  max-height:none;
+  overflow:visible;
+}
+.direct-place:has(.direct-selection) .place-search-results {display:none}
+.direct-reselect {margin-left:8px;border:0;background:transparent;color:#345a59;text-decoration:underline;cursor:pointer}
+.direct-place .place-choice {gap:12px;padding:9px 12px;color:#203b46;font:inherit}
+.direct-place .place-choice:is(:hover,:focus-visible) {background:#edf3ee;border-color:#829e92}
+.direct-place .place-choice img {flex:none;border-radius:5px}
+.direct-place .place-choice b {font-size:14px}
+.direct-place .place-choice small {font-size:12px;color:#536561;overflow-wrap:anywhere}
+.direct-selection {border-top:1px solid #ded4c8;padding-top:12px}
+.direct-selection form {display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:8px}
+.direct-selection form label {min-width:0;flex:1 1 110px}
+.direct-selection form button {background:#294c50;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+@container (min-width:420px) {
+  .planner-v2 .attraction-candidate-finder .direct-place fieldset {grid-template-columns:150px minmax(0,1fr);align-items:start}
+  .attraction-candidate-finder .direct-place fieldset > label:first-child {grid-column:1}
+  .attraction-candidate-finder .direct-place fieldset > label + .place-search > label {grid-column:2}
+}
+
 
 
 
@@ -582,23 +628,29 @@ label.check input {
 
 
 
-.attraction-candidates-panel .candidate-list-flat button {
-
-  width: 100%;
-
-  margin-top: 12px;
-
-  border: 0;
-
-  background: #27a9dc;
-
-  color: #fff;
-
-  padding: 10px;
-
-  font-weight: 700;
-
+/* Candidate cards share the available panel width at every map split. */
+.attraction-candidates-panel .attraction-option {
+  padding:14px; border:1px solid #dcd4c6; border-radius:12px; background:#fffdf9;
+  display:grid; gap:12px; min-width:0; container-type:inline-size;
 }
+.attraction-option > .candidate-head {display:grid;grid-template-columns:minmax(84px,22%) minmax(0,1fr);gap:14px}
+.attraction-option .candidate-thumbnail {min-width:0;overflow-wrap:anywhere}
+.attraction-option .candidate-thumbnail figure {margin:0}
+.attraction-option .candidate-thumbnail .attraction-local-photo img {width:100%;max-width:none;max-height:none;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.attraction-option .candidate-thumbnail figcaption span {white-space:normal;color:#5b615d;font-size:10px}
+.attraction-option .candidate-identity h3 {font-size:17px;line-height:1.4;color:#243e48}
+.attraction-option .candidate-identity p,.attraction-option .candidate-original-name {font-size:12px;line-height:1.45;color:#56645e}
+.attraction-option .candidate-identity .candidate-score {color:#385852}
+.attraction-option .candidate-score:empty,.attraction-option .candidate-badges:empty {display:none!important}
+.attraction-option .candidate-badges em {font-style:normal;border-radius:5px}
+.attraction-option dl {display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px;margin:0;background:#f4f1e9;border-radius:7px;padding:9px 12px}
+.attraction-option dl div {display:block}
+.attraction-option dl dt {font-size:11px;color:#59655e}
+.attraction-option dl dd {margin:3px 0 0;text-align:left;font-size:13px;font-weight:600;color:#29434a}
+.attraction-candidates-panel .attraction-option > button {width:auto;justify-self:end;margin:0;border:0;border-radius:7px;padding:8px 14px;background:#294c50;color:white;font-size:13px}
+.attraction-option .candidate-photo-placeholder {width:100%;min-height:64px;background:#f4efe6;color:#42554f;border:1px solid #d7cfc2;border-radius:8px}
+@container(max-width:325px){.attraction-option dl{grid-template-columns:1fr 1fr}.attraction-option dl div:last-child{grid-column:1/-1}}
+
 
 
 

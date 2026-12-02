@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { usePlaceQuota } from "../../api/placeQuota";
 import { apiRequest } from "../../api/client";
 import useTripResource from "../../hooks/useTripResource";
@@ -49,7 +50,7 @@ export function CurrentPhoto({ attractionId, photo, onExpired, onReload, loadPho
 
   return <figure className="google-place-photo">
     <div className="google-photo-frame" ref={frameRef} aria-busy={state.loading}>
-      {state.loading && <p role="status">사진을 불러오고 있어요...</p>}
+      {state.loading && !photoLimit && <p role="status">사진을 불러오고 있어요...</p>}
       {photoLimit && <p>{photoLimit}</p>}{state.error && !photoLimit && <div role="status"><p>{state.error}</p><button type="button" onClick={onReload}>상세 새로 불러오기</button></div>}
       {state.uri && <img src={state.uri} alt={photoAlt} referrerPolicy="no-referrer" onError={() => setState({ loading: false, uri: null, error: "사진을 표시하지 못했어요. 상세를 새로 불러와주세요." })} />}
       {navigation}
@@ -74,29 +75,44 @@ export default function AttractionDetails(props) {
   const load = useCallback(options=>apiRequest(path,{...options,auth:false}),[path]);
   const summary = useTripResource(path,load,props.attractionId != null);
   const [reviews,setReviews] = useState(false);
+  const [photoSlot,setPhotoSlot] = useState(null);
   const [photos,setPhotos] = useState(false);
   const [limit] = usePlaceQuota("details");
   const [photoLimit] = usePlaceQuota("photo");
   const s = summary.data;
   if (!s) return <section>{summary.error ? <p role="alert">{summary.error} <button onClick={summary.reload}>다시 시도</button></p> : <p>{summary.loading?"장소 정보를 불러오고 있어요…":"장소 정보가 없어요."}</p>}{props.children}</section>;
+  const mealFacts = meal ? [
+    ["점심 예산", mealBudget(s.budgetLunch,s.krwPerYen)], ["저녁 예산", mealBudget(s.budgetDinner,s.krwPerYen)],
+    ["영업시간", s.openingHours], ["휴일", s.closedDays || s.holiday], ["가까운 역", s.station],
+    ["주소", !props.heading && s.address],
+  ].filter(([,value]) => value) : [];
   const open = meal || reviews || photos;
   return <section className="place-summary">
-    <div className="detail-hero">{s.photo && <AttractionPhoto photo={s.photo} name={s.nameKo||s.name}/>}
+    <div className="place-summary-top">
     <div>{props.heading ? (typeof props.heading === "function" ? props.heading({...s,localizedName:s.nameKo,restaurant:meal?s:null}) : props.heading) : <><h2>{s.nameKo||s.name}</h2>{s.nameKo && <small>{s.name}</small>}</>}
-    <p>{[s.cityLabel,...(s.genreLabels||s.labels||[]),s.chainName,s.mustSee && "대표 명소"].filter(Boolean).join(" · ")}</p>
-    {s.rating!=null && <p>{meal?"타베로그":"Google 평점"} {s.rating} {s.reviewCount!=null && `· 리뷰 ${s.reviewCount.toLocaleString()}개`}</p>}
-    {s.badges?.map(b=><span className="status" key={b}>{badges[b]||b} {b==="AWARD" && s.awardMedal}</span>)}</div></div>
-    <VisitInfo info={s.info}/>{s.historyNote && <p>{s.historyNote}</p>}
-    {meal && <dl>{[["점심",mealBudget(s.budgetLunch,s.krwPerYen)],["저녁",mealBudget(s.budgetDinner,s.krwPerYen)],["영업시간",s.openingHours],["휴일",s.closedDays||s.holiday],["가까운 역",s.station],["주소",s.address]].filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-    <OutsideLink url={s.mapsUrl}>구글 지도에서 보기</OutsideLink>
-    {s.googleDetails && <div className="manual-tools">{!meal && <button disabled={!!limit||reviews} onClick={()=>setReviews(true)}>리뷰 보기</button>}
-    <button disabled={!!photoLimit||(!open && !!limit)||photos} onClick={()=>setPhotos(true)}>{s.photo?"사진 더 보기":"사진 보기"}</button></div>}
+    <div className="place-overview-meta">
+      {[s.cityLabel, ...(!props.heading ? (s.genreLabels || s.labels || []) : []), s.chainName, !props.heading && s.mustSee && "대표 명소"].filter(Boolean).map((label,i)=><span key={i}>{label}</span>)}
+      {s.badges?.map(b=><span key={b}>{badges[b]||b}{b==="AWARD" && s.awardMedal && ` · ${s.awardMedal}`}</span>)}
+    </div>
+    {s.rating!=null && <div className="place-overview-rating"><span>{meal?"타베로그":"Google 평점"}</span><strong>★ {s.rating}</strong>{s.reviewCount!=null && <small>리뷰 {s.reviewCount.toLocaleString()}개</small>}</div>}
+    <div className="place-summary-actions">
+      <OutsideLink className="place-map-action" url={s.mapsUrl}>Google 지도에서 보기</OutsideLink>
+      {s.googleDetails && <>{!meal && <button disabled={!!limit||reviews} onClick={()=>setReviews(true)}>리뷰 보기</button>}
+      <button disabled={!!photoLimit||!!limit||photos} onClick={()=>setPhotos(true)}>{s.photo?"사진 더 보기":"사진 보기"}</button></>}
+    </div>
     {s.googleDetails && (limit||photoLimit) && <small role="status">{[limit,photoLimit].filter(Boolean).join(" ")}</small>}
+    </div>
+    <div className="place-summary-media">
+      {s.photo && <AttractionPhoto photo={s.photo} name={s.nameKo||s.name}/>}
+      <div ref={setPhotoSlot} className="requested-place-photo"/>
+    </div></div>
+    <VisitInfo info={s.info}/>{s.historyNote && <p>{s.historyNote}</p>}
+    {meal && mealFacts.length > 0 && <section className="meal-visit-facts"><h3>식당 이용 정보</h3><dl>{mealFacts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
     {props.children}
-    {s.googleDetails && open && !limit && <GoogleDetails {...props} localPhoto={null} photosRequested={photos} reviewsRequested={meal||reviews} heading={<></>}>{null}</GoogleDetails>}
+    {s.googleDetails && open && !limit && <GoogleDetails {...props} photoSlot={photoSlot} localPhoto={null} photosRequested={photos} reviewsRequested={meal||reviews} heading={<></>}>{null}</GoogleDetails>}
   </section>;
 }
-function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbackName, visitDate, children, heading, loadDetails = getAttractionDetails, loadPhoto = getAttractionPhoto, detailTitle = "관광지 상세 정보", photoAlt = "관광지 사진", loadingText = "장소 정보를 불러오고 있어요...", renderIntro, renderFacts, localPhoto }) {
+function GoogleDetails({ photoSlot,photosRequested,reviewsRequested, attractionId, fallbackName, visitDate, children, heading, loadDetails = getAttractionDetails, loadPhoto = getAttractionPhoto, detailTitle = "관광지 상세 정보", photoAlt = "관광지 사진", loadingText = "장소 정보를 불러오고 있어요...", renderIntro, renderFacts, localPhoto }) {
   const [state, setState] = useState({ loading: true, data: null, error: "" });
   const [localPhotoFailed, setLocalPhotoFailed] = useState(false);
   const showLocalPhoto = !!externalUrl(localPhoto?.url) && !localPhotoFailed;
@@ -149,14 +165,7 @@ function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbac
   const visitDay = visitDate ? WEEKDAYS[new Date(`${visitDate}T12:00:00`).getDay()] : null;
   const placeHeading = typeof heading === "function" ? heading(details) : heading;
 
-  return <section className="google-attraction-details" aria-label={detailTitle} aria-busy={state.loading}>
-    <header><h2>{detailTitle}</h2>{(hasGoogle || !renderIntro) && <span className="google-attribution">{details?.attribution ?? "Google Maps"}</span>}</header>
-    {(state.loading || state.error) && showLocalPhoto && <AttractionPhoto photo={localPhoto} name={fallbackName} onError={() => setLocalPhotoFailed(true)} />}
-    {state.loading && <p className="google-detail-state" role="status">{loadingText}</p>}
-    {state.error && <div className="google-detail-state" role="status"><p>{state.error}</p><button type="button" onClick={reload}>다시 불러오기</button></div>}
-    {details && <>
-      <div className={`detail-hero${photo || showLocalPhoto ? " has-photo" : ""}`}>
-      {showLocalPhoto ? <AttractionPhoto photo={localPhoto} name={fallbackName} onError={() => setLocalPhotoFailed(true)} /> : photo && <div className="google-photo-gallery">
+  const gallery = photo ? <div className="google-photo-gallery">
         <CurrentPhoto key={`${attempt}-${index}-${photo.name}`} attractionId={attractionId} photo={photo} onExpired={handleExpiredPhoto} onReload={reload} loadPhoto={loadPhoto} photoAlt={photoAlt}
           navigation={photos.length > 1 && <div className="photo-overlay-controls"><button className="tabi-button-primary" type="button" aria-label="이전 사진으로" disabled={index === 0} onClick={() => setPhotoIndex(index - 1)}>‹</button><button className="tabi-button-primary" type="button" aria-label="다음 사진으로" disabled={index === photos.length - 1} onClick={() => setPhotoIndex(index + 1)}>›</button></div>} />
         {photos.length > 1 && <nav aria-label="장소 사진 넘기기">
@@ -164,7 +173,20 @@ function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbac
           <span aria-live="polite">{index + 1} / {photos.length}</span>
           <button type="button" disabled={index === photos.length - 1} onClick={() => setPhotoIndex(index + 1)}>다음 사진 →</button>
         </nav>}
-      </div>}
+      </div> : null;
+
+  return <section className="google-attraction-details" aria-label={detailTitle} aria-busy={state.loading}>
+    {photosRequested && photoSlot && createPortal(gallery || <p role="status">
+      {state.error ? <>{state.error} <button type="button" onClick={reload}>다시 불러오기</button></>
+        : state.loading ? "사진 정보를 확인하고 있어요…" : "이 장소에 등록된 Google 사진이 없어요."}
+    </p>, photoSlot)}
+    <header><h2>{detailTitle}</h2>{(hasGoogle || !renderIntro) && <span className="google-attribution">{details?.attribution ?? "Google Maps"}</span>}</header>
+    {(state.loading || state.error) && showLocalPhoto && <AttractionPhoto photo={localPhoto} name={fallbackName} onError={() => setLocalPhotoFailed(true)} />}
+    {state.loading && <p className="google-detail-state" role="status">{loadingText}</p>}
+    {state.error && <div className="google-detail-state" role="status"><p>{state.error}</p><button type="button" onClick={reload}>다시 불러오기</button></div>}
+    {details && <>
+      <div className={`detail-hero${showLocalPhoto ? " has-photo" : ""}`}>
+      {showLocalPhoto ? <AttractionPhoto photo={localPhoto} name={fallbackName} onError={() => setLocalPhotoFailed(true)} /> : null}
       <div className="detail-intro">{placeHeading}
       {Intro ? <Intro details={details} onReload={reload} /> : <>{!heading && <><h3>{details.localizedName || details.name || fallbackName}</h3>
       {details.localizedName && details.name !== details.localizedName && <p className="google-original-name">{details.name}</p>}</>}
@@ -176,7 +198,7 @@ function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbac
       </div></div>
       <div className="detail-information-grid">{Facts && <Facts details={details} />}{children}</div>
       {hasGoogle && reviewsRequested && <>
-      <div className="detail-support-grid">
+      <div className="place-review-layout">
       <div>
       {details.openingHours?.length > 0 && <section className="google-opening-hours">
         <h4><DetailArt name="clock" />영업시간</h4>
@@ -186,9 +208,10 @@ function GoogleDetails({ photosRequested,reviewsRequested, attractionId, fallbac
       </section>}
       {externalUrl(details.websiteUri) && <a className="google-website-link" href={details.websiteUri} target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a>}
       </div>
-      {details.reviewInsights?.menus?.length>0 && <p>리뷰에 자주 나온 메뉴 · {details.reviewInsights.menus.map(menu=>menu.name).join(" · ")}</p>}
+      <div className="place-review-column">
+      {details.reviewInsights?.menus?.length>0 && <section className="review-menus"><h4>리뷰에 자주 나온 메뉴</h4><ul>{details.reviewInsights.menus.map((menu,i)=><li key={i}>{menu.name}</li>)}</ul></section>}
       <ReviewInsights insights={details.reviewInsights} reviews={details.reviews} idPrefix={`google-review-${attractionId}`} />
-      </div>
+      </div></div>
       <section className="google-place-reviews">
         <h4><DetailArt name="reviews" />방문자 리뷰</h4>
         {details.reviewNotice && <p className="google-review-notice">{details.reviewNotice}</p>}

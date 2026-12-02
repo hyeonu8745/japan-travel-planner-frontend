@@ -53,3 +53,19 @@
 
 .google-route-legend .route-key-sample { display: inline-flex; align-items: center; gap: 4px; }
 .google-route-legend .route-key-sample::before { content: none; }
+
+.google-map-canvas .map-overlay-stack {
+  position:absolute; z-index:2; top:12px; left:12px;
+  width:min(320px, calc(100% - 76px)); max-height:calc(100% - 76px);
+  display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+  pointer-events:none;
+}
+.google-itinerary-map .map-overlay-stack .google-route-legend {
+  position:static; box-sizing:border-box; flex:none;
+  max-width:100%;
+}
+.google-itinerary-map .map-overlay-stack .google-route-legend a {pointer-events:auto}
+.google-map-canvas {container-type:inline-size}
+@container (max-width:520px) {
+  .map-overlay-stack .google-route-legend {width:calc(100cqw - 180px)}
+}

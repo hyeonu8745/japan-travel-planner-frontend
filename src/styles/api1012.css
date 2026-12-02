@@ -22,10 +22,10 @@
 .manual-tools input {width:5em}
 .manual-tools button,.facility-guide button,.facility-guide select {font:inherit;padding:5px 8px;border:1px solid #cbbfab;border-radius:5px;background:#fff;color:inherit}
 .facility-guide {font-size:12px}.facility-guide summary {cursor:pointer;padding:5px 0}.facility-guide li {margin:5px 0}
-.place-summary dl>div {display:flex;gap:12px;padding:4px}.place-summary dt {min-width:5em}.place-summary dd {margin:0}
+
 .preference-with-stays {min-width:0;min-height:0;overflow:auto}
 
-.google-map-canvas .map-facilities {position:absolute;z-index:2;top:82px;left:10px;max-width:min(320px,calc(100% - 66px));max-height:55%;overflow:auto;background:#fffdf9f7;border:1px solid #d5ccbc;border-radius:10px;padding:7px;box-shadow:0 2px 8px #182c361a;color:#233c49;font-size:12px}
+.google-map-canvas .map-facilities {box-sizing:border-box;max-width:100%;min-height:0;pointer-events:auto;overflow:auto;background:#fffdf9f7;border:1px solid #d5ccbc;border-radius:10px;padding:7px;box-shadow:0 2px 8px #182c361a;color:#233c49;font-size:12px}
 .facility-types {display:flex;gap:5px;overflow-x:auto;padding:2px}
 .map-facilities button,.map-facilities select {font:inherit;border:1px solid #d4c9b8;background:white;border-radius:6px;color:inherit;padding:5px 7px}
 .facility-types button {flex:none}
@@ -40,3 +40,73 @@
   background:#254a49; border-right:1px solid white; border-bottom:1px solid white;
   transform:translateX(-50%) rotate(45deg);
 }
+
+.timeline-scroll :is(.facility-guide,.day-tools) {margin:10px 0;padding:12px 14px;background:#fcfaf5;border:1px solid #ded7ca;border-radius:9px;color:#30434b}
+.facility-guide h4 {margin:0;font-size:14px}
+.facility-guide section > p {margin:5px 0 0;line-height:1.65;overflow-wrap:anywhere}
+.facility-guide details {border-top:1px solid #e2dbcf;margin-top:9px;padding-top:5px}
+.facility-guide summary {color:#495c59;font-weight:600}
+.facility-guide details > strong {display:block;margin:8px 0 4px;font-size:12px}
+.facility-guide .locker-list {list-style:none;padding:0;margin:0}
+.facility-guide .locker-list li {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:4px 0}
+.facility-guide .locker-list a {margin-inline-start:auto;color:#285b62}
+.day-tools .day-window {display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-right:auto;color:#52625e}
+.day-window b {color:#263e46;font-variant-numeric:tabular-nums}
+.day-tools button {min-height:32px;border-radius:6px}
+.day-tools .day-optimize {background:#294b50;border-color:#294b50;color:white}
+
+.planner-v2 .custom-stop-meta {display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
+.planner-v2 .custom-stop-badge {padding:3px 7px;background:#edeae1;border-radius:5px;color:#505b51;font-size:11px;line-height:1.5}
+.planner-v2 a.place-map-action {display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #cbc4b7;border-radius:7px;background:#fffdf8;color:#2f5356;text-decoration:none;font-size:12px;font-weight:600;line-height:1.5}
+.planner-v2 a.place-map-action:hover {background:#eff2eb;border-color:#8c9e94}
+.planner-v2 a.place-map-action:focus-visible {outline:2px solid #98613b;outline-offset:2px}
+.planner-v2 .place-summary > .place-map-action {margin:6px 0}
+
+.planner-v2 .place-summary {margin:0;padding:clamp(12px,2vw,22px);background:#fbf9f4;container-type:inline-size;min-width:0}
+.place-overview-meta,.place-overview-rating,.place-summary-actions,.review-menus ul {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.place-overview-meta {margin-block:8px}
+.place-overview-meta span,.review-menus li {background:#eeeae0;color:#415250;border-radius:6px;padding:4px 8px;font-size:12px}
+.place-overview-rating {margin:10px 0;font-size:13px;color:#4d5f64}
+.place-overview-rating strong {font-size:18px;color:#76502e}
+.meal-visit-facts,.review-menus {margin:12px 0;padding:15px 16px;border:1px solid #ddd7cb;border-radius:10px;background:#fffdf9;color:#283e48}
+.meal-visit-facts h3,.review-menus h4 {font-size:15px;margin:0 0 8px}
+.meal-visit-facts dl,.review-menus ul {margin:0;padding:0;list-style:none}
+.meal-visit-facts dl > div {display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:12px;padding:8px 0;font-size:13px;line-height:1.65}
+.meal-visit-facts dl > div + div {border-top:1px solid #e8e3d9}
+.meal-visit-facts dt {color:#586562}.meal-visit-facts dd {margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.place-summary-actions {margin:12px 0 16px}
+.place-summary-actions button,.planner-v2 .place-summary-actions .place-map-action {padding:6px 10px;color:#34534e;background:#fffdf9;border:1px solid #ccc3b3;border-radius:7px;font-weight:600;font-family:inherit;font-size:12px;line-height:1.5}
+.place-summary-actions button:disabled {opacity:.55}
+.planner-v2 .place-summary .detail-information-grid > :only-child {grid-column:1/-1}
+.place-summary .review-menus {margin:0}
+@container (max-width:720px) {
+  .planner-v2 .place-summary .detail-information-grid {grid-template-columns:minmax(0,1fr)}
+}
+
+.place-review-layout {display:grid;align-items:start;gap:16px;margin-block:16px}
+.place-review-layout > :empty {display:none}
+.place-review-column {display:grid;gap:12px;min-width:0}
+.planner-v2 .place-review-column > :is(.review-insights,.google-place-reviews) {margin:0}
+.planner-v2 .place-summary .google-review-grid {grid-template-columns:minmax(0,1fr)}
+@container (min-width:620px) {
+  .place-review-layout:has(> div:first-child:not(:empty)) {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+}
+
+.place-summary-top {display:grid;align-items:start;gap:16px;grid-template-columns:minmax(0,1fr)}
+.place-summary-media {min-width:0}
+.place-summary-media:has(> .requested-place-photo:only-child:empty) {display:none}
+.place-summary-media figure {margin:0}
+.planner-v2 .place-summary-media .google-photo-gallery {display:grid;grid-template-columns:minmax(0,1fr);max-width:100%}
+.planner-v2 .place-summary-media .google-photo-gallery nav {grid-column:1;display:flex;flex-wrap:wrap;justify-content:space-between}
+@container (min-width:480px) {
+  .place-summary-top:has(.place-summary-media > :not(.requested-place-photo), .requested-place-photo:not(:empty)) {
+    grid-template-columns:minmax(0,1fr) minmax(0,.95fr);
+  }
+}
+
+.google-map-canvas .map-facilities:empty {display:none}
+.facility-origin {display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.facility-origin b {margin-inline:3px}
+.facility-origin button {max-width:100%;overflow-wrap:anywhere}
+.facility-origin button[aria-pressed=true] {background:#284953;color:white}
+.facility-center-name {display:block;padding:4px 3px;color:#53625d;overflow-wrap:anywhere}

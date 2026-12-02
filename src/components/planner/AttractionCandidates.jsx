@@ -58,20 +58,16 @@ export default function AttractionCandidates({
   return (
     <section className="detail attraction-candidates-panel">
       <header>
-        <div>
-          <small>ATTRACTION CANDIDATES</small>
-          <h2>{title}</h2>
-        </div>
-
+        <h2>{title}</h2>
         <button type="button" onClick={onClose} aria-label="후보 닫기">
           ×
         </button>
       </header>
-      {finder}
+      {finder && <div className="attraction-candidate-finder">{finder}</div>}
 
       {data?.broadened && (
         <div className="candidate-info">
-          같은 지역의 후보가 적어 근처 지역까지 넓혀 찾았어요.
+          같은 지역의 후보가 적어 다른 지역까지 넓혀 찾았어요.
         </div>
       )}
 
@@ -86,35 +82,30 @@ export default function AttractionCandidates({
       )}
 
       {data?.candidates?.length > 0 && (
-        <div className="candidate-list candidate-list-flat">
+        <div className="candidate-list candidate-list-flat" role="region" aria-label="관광지 후보 목록" tabIndex={0}>
           {data.candidates.map((candidate) => (
-            <article key={candidate.id}>
+            <article className="attraction-option" key={candidate.id}>
               <div className="candidate-head">
-                <div>
-                  {candidate.photo ? <AttractionPhoto photo={candidate.photo} name={displayName(candidate)}/> : photoId===candidate.id ? <CandidatePhoto id={candidate.id} name={displayName(candidate)}/> : <button className="candidate-photo-placeholder" disabled={!!(detailLimit||photoLimit)} title={detailLimit||photoLimit||undefined} type="button" onClick={()=>setPhotoId(candidate.id)}>사진 보기</button>}{candidate.mustSee && <em>대표 명소</em>}<h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
+                <div className="candidate-thumbnail">
+                  {candidate.photo ? <AttractionPhoto photo={candidate.photo} name={displayName(candidate)}/> : photoId===candidate.id ? <CandidatePhoto id={candidate.id} name={displayName(candidate)}/> : <button className="candidate-photo-placeholder" disabled={!!(detailLimit||photoLimit)} title={detailLimit||photoLimit||undefined} type="button" onClick={()=>setPhotoId(candidate.id)}>사진 보기</button>}
+                </div>
+                <div className="candidate-identity"><h3>{displayName(candidate)}</h3>{candidate.nameKo && <small className="candidate-original-name">{candidate.name}</small>}
 
                   <p>{(candidate.labels ?? []).join(" · ") || "관광지"}</p>
-                </div>
-
-                {candidate.rating != null && <span>Google 평점 {candidate.rating}</span>}
-              </div>
-
+                  <p className="candidate-score">{[
+                    candidate.rating != null && `Google 평점 ${candidate.rating}`,
+                    candidate.reviewCount != null && `리뷰 ${candidate.reviewCount.toLocaleString()}개`,
+                  ].filter(Boolean).join(" · ")}</p>
               <div className="candidate-badges">
-                {candidate.sameZone === false && <em>인근 지역</em>}
+                {candidate.mustSee && <em>대표 명소</em>}
+                {candidate.sameZone === false && <em>다른 지역{candidate.travel?.minutes != null && ` · ${candidate.travel.minutes}분`}</em>}
 
                 {candidate.fitsInDay === false && <em>시간이 넘쳐요</em>}
               </div>
 
-              <dl>
-                <div>
-                  <dt>리뷰</dt>
-                  <dd>
-                    {candidate.reviewCount != null
-                      ? `${candidate.reviewCount.toLocaleString()}개`
-                      : "정보 없음"}
-                  </dd>
                 </div>
-
+              </div>
+              <dl>
                 <div>
                   <dt>체류 시간</dt>
                   <dd>
@@ -127,7 +118,7 @@ export default function AttractionCandidates({
                 <div>
                   <dt>앞 장소에서</dt>
                   <dd>
-                    {candidate.travel
+                    {candidate.travel?.minutes != null
                       ? `${MODE_LABELS[candidate.travel.mode]} ${
                           candidate.travel.minutes
                         }분`

@@ -42,8 +42,9 @@ test('day trips use transfers and server labels, and their maps do not draw a fa
  assert.equal(isDayTrip(day),true);assert.equal(dayTripLabel(day,trips),'교토 당일치기');
  const map=buildMapDay({name:'숙소',lat:34,lng:135},day);
  assert.equal(map.segments.length,0);
- assert.equal(map.points.length,1);
- assert.equal(map.points[0].directionsUrl,day.stops[0].travel.mapsUrl);
+ assert.equal(map.points.length,2);
+ assert.equal(map.points[0].type,"HOTEL");
+ assert.equal(map.points[1].directionsUrl,day.stops[0].travel.mapsUrl);
  assert.equal(isDayTrip({}),false);
 });
 test('server directions override a computed origin, explicit null stays absent, and legacy links work',()=>{
@@ -59,4 +60,41 @@ test('estimated meals never link to a real dinner and named passes retain older 
  assert.equal(mealStop(itinerary,2,{type:'DINNER',name:'오사카에서 저녁 (예상)',estimated:true}),null);
  assert.equal(passRecommendation({fromDay:1,toDay:1,hours:24,name:'엔조이 에코 카드'},0),'1일차 엔조이 에코 카드 · 1일 추천');
  assert.equal(passRecommendation({fromDay:1,toDay:3,hours:72},200),'1~3일차 72시간권 추천 · 200엔 절약');
+});
+
+test('day trip map keeps outbound and return legs in order and skips missing train paths', () => {
+  const route = id => ({ segments: [{ id, path: [{lat:35,lng:135},{lat:35.1,lng:135.1}] }] });
+  const go = {kind:'DAY_TRIP_GO', route:route('go-local'), train:{route:route('go-train')}};
+  const back = {kind:'DAY_TRIP_BACK', route:route('back-local'), train:{route:route('back-train')}};
+  const legs = transfers => buildMapDay(null,{transfers,stops:[]}).transferSegments.flatMap(segment => segment.transitLegs.map(leg => leg.id));
+  assert.deepEqual(legs([go,back]), ['go-local','go-train','back-train','back-local']);
+  assert.deepEqual(legs([{...go,train:null},{...back,train:{}}]), ['go-local','back-local']);
+});
+
+test('day trip walks join actual ride endpoints in travel order, without bridging a missing train', () => {
+  const point = n => ({lat:35 + n / 1000, lng:135});
+  const ride = (a,b) => ({segments:[{path:[point(a),point(b)]}]});
+  const go = {kind:'DAY_TRIP_GO',route:ride(1,2),train:{route:ride(3,4)}};
+  const back = {kind:'DAY_TRIP_BACK',train:{route:ride(8,9)},route:ride(10,11)};
+  const stops = [{order:1,...point(6),travel:{mode:'TRANSIT',route:ride(5,6)}},{order:2,...point(7)}];
+  const paths = (transfers, items=stops) => buildMapDay(point(0),{transfers,stops:items}).transferWalks.map(w => w.path);
+  const pairs = values => values.map(([a,b]) => [point(a),point(b)]);
+  assert.deepEqual(paths([go,back]),pairs([[0,1],[2,3],[4,5],[9,10],[11,0]]));
+  assert.deepEqual(paths([{...go,train:null},{...back,train:null}]),pairs([[0,1],[11,0]]));
+  assert.deepEqual(paths([{...go,train:{route:ride(2.1,4)}}],[{order:1,...point(6),travel:{mode:"WALK"}}]),pairs([[0,1],[4,6]]));
+});
+
+test('day trip final footpath starts at the sightseeing alighting station, not the intercity terminal', () => {
+  const point = n => ({lat:35 + n / 1000, lng:135});
+  const ride = (a,b) => ({segments:[{path:[point(a),point(b)]}]});
+  const transfers = [{kind:'DAY_TRIP_GO',train:{route:ride(1,2)}}, {kind:'DAY_TRIP_BACK',train:{route:ride(2,1)}}];
+  const model = route => buildMapDay(null,{dayNumber:2,transfers,stops:[
+    {order:1,...point(5),travel:{mode:'TRANSIT',route}}
+  ]});
+  const dayMap = model(ride(2,4));
+  assert.deepEqual(dayMap.transferWalks, []);
+  const [segment] = dayMap.segments;
+  assert.deepEqual(segment.transitLegs.at(-1).points.at(-1), point(4));
+  assert.deepEqual(segment.path[1], point(5));
+  assert.deepEqual(model(null).transferWalks,[]);
 });

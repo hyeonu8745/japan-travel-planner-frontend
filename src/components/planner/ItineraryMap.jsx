@@ -155,17 +155,33 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
     const routeLabels = [];
     const outlines = [], casings = [], hitLines = [], routePaths = [], baseIcons = [], centerLines = [];
     const transitLayers = [], stationMarkers = [];
+    const segments = [...model.segments, ...model.transferSegments];
+    const walkLines = [];
+    let highlightedKey = null;
+    const styleWalk = ({line, segment}) => {
+      const selected = segment.owners.includes(highlightedKey);
+      const opacity = highlightedKey && !selected ? .3 : .85;
+      line.setOptions({
+        strokeOpacity: 0, zIndex: selected ? 1100 : 4,
+        icons: [{
+          icon: {path: core.SymbolPath.CIRCLE, scale: selected ? 2.4 : 1.8, fillColor: "#526d70", fillOpacity: opacity, strokeWeight: 0},
+          offset: "0", repeat: "8px",
+        }],
+      });
+    };
     const emphasizeSegment = (index) => {
+      highlightedKey = segments[index]?.key ?? null;
+      walkLines.forEach(styleWalk);
       lines.forEach((line, lineIndex) => {
-        const selected = lineIndex === index, transit = model.segments[lineIndex].mode === "TRANSIT";
-        if (model.segments[lineIndex].transitLegs) {
+        const selected = lineIndex === index, transit = segments[lineIndex].mode === "TRANSIT";
+        if (segments[lineIndex].transitLegs) {
           transitLayers[lineIndex]?.forEach(({ line: layer, weight, opacity }) => layer.setOptions({ strokeWeight: selected ? weight + 2 : weight, strokeOpacity: index != null && !selected ? opacity * .35 : opacity }));
           return;
         }
-        const drive = model.segments[lineIndex].mode === "DRIVE";
+        const drive = segments[lineIndex].mode === "DRIVE";
         const muted = index != null && !selected;
         const zIndex = selected ? 1000 : 10 + lineIndex * 4;
-        line.setOptions({ strokeColor: muted ? "#8d9baa" : routeColor(model.segments[lineIndex].mode, lineIndex), strokeWeight: selected ? (drive ? 11 : 10) : muted ? (drive ? 6 : 5) : drive ? 9 : 7, strokeOpacity: transit ? 0 : muted ? .75 : 1, zIndex: zIndex + 2,
+        line.setOptions({ strokeColor: muted ? "#8d9baa" : routeColor(segments[lineIndex].mode, lineIndex), strokeWeight: selected ? (drive ? 11 : 10) : muted ? (drive ? 6 : 5) : drive ? 9 : 7, strokeOpacity: transit ? 0 : muted ? .75 : 1, zIndex: zIndex + 2,
           icons: muted ? baseIcons[lineIndex].map((symbol) => ({ ...symbol, icon: { ...symbol.icon, strokeColor: "#8d9baa", fillColor: "#8d9baa" } })) : baseIcons[lineIndex] });
         outlines[lineIndex].setOptions({ strokeOpacity: transit ? 0 : selected ? .85 : muted ? .12 : .25, strokeWeight: selected ? (drive ? 19 : 17) : drive ? 15 : 13, zIndex, icons: selected && transit ? baseIcons[lineIndex].slice(0, 2).map(symbol => ({ ...symbol, icon: { ...symbol.icon, strokeColor: "#07182d", fillColor: "#07182d", strokeWeight: 5 } })) : [] });
         casings[lineIndex].setOptions({ strokeWeight: selected ? (drive ? 17 : 15) : drive ? 13 : 11, zIndex: zIndex + 1,
@@ -188,12 +204,12 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       candidates.forEach((routeIndex) => {
         const button = document.createElement("button"); button.type = "button";
         button.textContent = routeLabels[routeIndex].summary;
-        button.style.setProperty("--route-color", routeColor(model.segments[routeIndex].mode, routeIndex));
+        button.style.setProperty("--route-color", routeColor(segments[routeIndex].mode, routeIndex));
         button.addEventListener("click", routeLabels[routeIndex].showDirections); content.append(button);
       });
       showPanel(content);
     };
-    const lines = model.segments.map((segment, index) => {
+    const lines = segments.map((segment, index) => {
       const transit = segment.mode === "TRANSIT";
       const path = segment.transitLegs ? segment.transitLegs.flatMap(leg => leg.points) : transit ? transitArc(segment.path) : segment.path;
       const color = routeColor(segment.mode, index);
@@ -228,7 +244,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
         };
         const legs = segment.transitLegs;
         walk(segment.path[0], legs[0].points[0]);
-        walk(legs[legs.length - 1].points.at(-1), segment.path[1]);
+        walk(legs.at(-1).points.at(-1), segment.path[1]);
         legs.forEach((leg) => {
           const weight = leg.mode === "bus" ? 7 : 9;
           add({ path: leg.points, strokeColor: "#fff", zIndex: 20 + index * 4 }, weight + 4);
@@ -260,7 +276,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       {
         const modeLabel = transit ? "대중교통" : segment.mode === "DRIVE" ? "차량" : "도보";
         const text = segment.minutes != null ? `${modeLabel} 약 ${segment.minutes}분` : `${modeLabel} 이동`;
-        const orderLabel = `${segment.fromOrder} → ${segment.toOrder}`;
+        const orderLabel = segment.toOrder == null ? `${segment.fromName} → ${segment.toName}` : `${segment.fromOrder} → ${segment.toOrder}`;
         const showDirections = () => {
           emphasizeSegment(index);
           const content = document.createElement("div"); content.className = "google-route-info google-route-card";
@@ -273,7 +289,8 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
           const note = document.createElement("p"); note.className = "google-route-note"; note.textContent = segment.transitLegs ? "노선은 참고용이에요. 시간표·정확한 경로는 길찾기에서 확인하세요." : transit ? "표시된 곡선은 실제 노선이 아니에요. 버스·철도·환승 안내는 Google 지도에서 확인하세요." : "이동 시간은 일정 기준이에요. 자세한 경로는 Google 지도에서 확인하세요.";
           const link = document.createElement("a"); link.className = "directions-button"; link.textContent = "길찾기 ↗";
           link.href = segment.directionsUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
-          content.append(title, names, note, link);
+          content.append(title, names, note);
+          if (segment.directionsUrl) content.append(link);
           showPanel(content);
         };
         lineListeners.push(hitLine.addListener("click", (event) => selectAtPoint(index, event)));
@@ -299,28 +316,48 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
     });
     emphasizeSegment(null);
     selectMapStop.current = (order) => {
-      const index = model.segments.findIndex((segment) => segment.toOrder === order);
+      const index = segments.findIndex((segment) => order != null && (segment.toOrder === order || segment.key === order));
       const point = model.points.find((point) => point.order === order);
       if (index >= 0) routeLabels[index].showDirections();
       else { routePanel.hidden = true; emphasizeSegment(null); }
       if (point) map.panTo(point.position);
+      else if (index >= 0 && segments[index].toOrder == null) {
+        const bounds = new core.LatLngBounds();
+        routePaths[index].forEach(position => bounds.extend(position));
+        model.transferWalks.filter(walk => walk.owners.includes(order)).forEach(walk => walk.path.forEach(point => bounds.extend(point)));
+        map.fitBounds(bounds, 60);
+      }
     };
     // Deferral avoids starting paid calls for StrictMode's discarded effect.
     Promise.resolve().then(async () => {
       if (!active) return;
-      const results = await Promise.all(model.segments.map(async (segment, index) => {
+      const results = await Promise.all(segments.map(async (segment, index) => {
         const result = await routeCache.get(segment);
         if (active && segment.mode !== "TRANSIT") { routePaths[index] = result.path; lines[index].setPath(result.path); outlines[index].setPath(result.path); casings[index].setPath(result.path); centerLines[index]?.setPath(result.path); hitLines[index].setPath(result.path); routeLabels[index].updatePath(result.path); }
         return result;
       }));
       if (active) onRouteFailures(results.filter((result) => result.failed).length);
     });
+    const localPins = model.points.filter(point => !model.dayTrip || point.type !== "HOTEL");
+    const localPositions = localPins.map(point => point.position);
+    const cityPath = model.segments.flatMap(segment => segment.transitLegs ?? []).flatMap(leg => leg.points);
+    const fullPositions = [...model.points.map(point => point.position), ...cityPath, ...model.transferSegments.flatMap(segment => segment.transitLegs.flatMap(leg => leg.points))];
+    let showTransfers = false;
+    for (const segment of model.transferWalks) {
+      const line = new maps.Polyline({map, path: segment.path, clickable: false, strokeOpacity: 0});
+      const record = {line, segment};
+      walkLines.push(record);
+      styleWalk(record);
+    }
     const fit = () => {
-      if (model.points.length === 1 || model.points.every((point) => point.position.lat === model.points[0]?.position.lat && point.position.lng === model.points[0]?.position.lng)) {
-        map.setCenter(model.points[0].position); map.setZoom(16);
-      } else {
-        const bounds = new core.LatLngBounds(); model.points.forEach((point) => bounds.extend(point.position)); model.segments.flatMap(segment => segment.transitLegs ?? []).flatMap(leg => leg.points).forEach(point => bounds.extend(point)); map.fitBounds(bounds, 70);
-      }
+      const positions = showTransfers || !localPositions.length ? fullPositions :
+        localPositions.length === 1 ? localPositions : [...localPositions, ...cityPath];
+      if (!positions.length) return;
+      const bounds = new core.LatLngBounds();
+      positions.forEach(position => bounds.extend(position));
+      if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+        map.setCenter(positions[0]); map.setZoom(16);
+      } else map.fitBounds(bounds, 70);
     };
     fit();
     const resetSelection = (fitAll = false) => {
@@ -331,13 +368,16 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
     };
     const overviewButton = document.createElement("button"); overviewButton.type = "button";
     overviewButton.className = "google-map-overview"; overviewButton.textContent = "전체 경로 보기";
-    overviewButton.addEventListener("click", () => resetSelection(true));
+    overviewButton.addEventListener("click", () => {
+      showTransfers = true;
+      resetSelection(true);
+    });
     maps.OverlayView.preventMapHitsAndGesturesFrom?.(overviewButton);
     map.getDiv().append(overviewButton);
     const blankClickListener = map.addListener("click", () => resetSelection());
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
     observer?.observe(map.getDiv());
-    return () => { active = false; selectMapStop.current = null; pinElements.current = []; observer?.disconnect(); zoomListener.remove(); clusterButtons.forEach(button => button.remove()); blankClickListener.remove(); overviewButton.remove(); infoWindow.close(); routePanel.remove(); lineListeners.forEach((listener) => listener.remove()); transitLayers.flat().forEach(({ line }) => line.setMap(null)); stationMarkers.forEach(marker => marker.setMap(null)); transitLabels.forEach((overlay) => overlay.setMap(null)); overlays.forEach((overlay) => overlay.setMap(null)); [...lines, ...outlines, ...casings, ...hitLines, ...centerLines].filter(Boolean).forEach((line) => line.setMap(null)); };
+    return () => { active = false; selectMapStop.current = null; pinElements.current = []; observer?.disconnect(); zoomListener.remove(); clusterButtons.forEach(button => button.remove()); blankClickListener.remove(); overviewButton.remove(); walkLines.forEach(({line}) => line.setMap(null)); infoWindow.close(); routePanel.remove(); lineListeners.forEach((listener) => listener.remove()); transitLayers.flat().forEach(({ line }) => line.setMap(null)); stationMarkers.forEach(marker => marker.setMap(null)); transitLabels.forEach((overlay) => overlay.setMap(null)); overlays.forEach((overlay) => overlay.setMap(null)); [...lines, ...outlines, ...casings, ...hitLines, ...centerLines].filter(Boolean).forEach((line) => line.setMap(null)); };
   }, [map, maps, core, model, routeCache, onRouteFailures]);
   useEffect(() => {
     pinElements.current.forEach(({ pin, order }) => {
@@ -401,10 +441,10 @@ function GoogleDayMap({ facilities, apiKey, model, selectedOrder, onShowAll }) {
   return <>
     <APIProvider apiKey={apiKey} language="ko" region="JP" onLoad={() => setStatus((previous) => previous === "error" ? previous : "ready")} onError={() => setStatus("error")}>
       <MapBoundary>
-        <Map defaultCenter={model.points[0]?.position ?? facilities?.[0]} defaultZoom={13} maxZoom={18} gestureHandling="cooperative"
+        <Map defaultCenter={model.points[0]?.position ?? model.transferSegments[0]?.path[0] ?? facilities?.[0]} defaultZoom={13} maxZoom={18} gestureHandling={window.matchMedia("(any-pointer: fine)").matches ? "greedy" : "cooperative"}
           mapTypeControl={false} streetViewControl={false} fullscreenControl zoomControl style={{ width: "100%", height: "100%" }}>
           <FacilityPins items={facilities}/>
-          {model.points.length>0 && <DayMapGeometry model={model} selectedOrder={selectedOrder} routeCache={routeCache} onRouteFailures={setRouteFailures} onShowAll={onShowAll} />}
+          {(model.points.length > 0 || model.transferSegments.length > 0) && <DayMapGeometry model={model} selectedOrder={selectedOrder} routeCache={routeCache} onRouteFailures={setRouteFailures} onShowAll={onShowAll} />}
         </Map>
       </MapBoundary>
     </APIProvider>
@@ -437,13 +477,15 @@ export default function ItineraryMap({ facilityControls, facilities, accommodati
     <div className="google-map-canvas">
       {!day && !facilities?.length ? <MapMessage>일정을 만들면 선택한 날짜의 지도가 표시돼요.</MapMessage>
         : !apiKey ? <MapMessage>Google 지도 키가 아직 설정되지 않았어요. 지도 설정 후 개발 서버를 다시 실행해주세요.</MapMessage>
-          : !model.points.length && !facilities?.length ? <MapMessage>이 날짜에는 지도에 표시할 좌표가 없어요.</MapMessage>
+          : !model.points.length && !model.transferSegments.length && !facilities?.length ? <MapMessage>이 날짜에는 지도에 표시할 좌표가 없어요.</MapMessage>
             : <GoogleDayMap facilities={facilities} apiKey={apiKey} model={model} selectedOrder={selectedOrder} onShowAll={onShowAll} />}
-      {facilityControls}
+      <div className="map-overlay-stack">
       {day && <div className="google-route-legend" aria-label="이동수단 범례"><RouteKey mode="WALK" label="도보" color={sampleColor("WALK")} />
         <RouteKey mode="DRIVE" label="차량" color={sampleColor("DRIVE")} />
         {(transitColor || !approximate) && <RouteKey mode="TRANSIT" label="대중교통" color={transitColor || "#788695"} />}
         {approximate && <RouteKey mode="TRANSIT" label="대중교통 (추정)" color={sampleColor("TRANSIT")} approximate />}<small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <Link to="/data-sources">데이터 출처</Link></small>{model.missingCount > 0 && <small>좌표가 없는 장소 {model.missingCount}곳은 지도에서 제외했어요.</small>}</div>}
+        {facilityControls}
+      </div>
     </div>
   </section>;
 }

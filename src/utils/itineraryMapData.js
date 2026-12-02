@@ -1,6 +1,6 @@
 import { MODE_LABELS, hhmm } from "./itineraryFormat.js";
 
-import { travelMapsUrl } from "./travelPresentation.js";
+import { externalUrl, travelMapsUrl } from "./travelPresentation.js";
 import { isDayTrip } from "./regionSelection.js";
 import { displayName } from "./itineraryPresentation.js";
 
@@ -23,6 +23,14 @@ export function transitGeometry(travel) {
   return legs.every(Boolean) ? legs : null;
 }
 
+function needsWalk(from, to) {
+  if (!from || !to) return false;
+  const radians = Math.PI / 180;
+  const north = (to.lat - from.lat) * radians;
+  const east = (to.lng - from.lng) * radians * Math.cos((to.lat + from.lat) * radians / 2);
+  return 6371000 * Math.hypot(north, east) >= 30;
+}
+
 export function buildMapDay(accommodation, day) {
   const hotelPosition = position(accommodation);
   const hotel = hotelPosition ? { key: "hotel", type: "HOTEL", name: accommodation.name || "숙소", position: hotelPosition } : null;
@@ -30,7 +38,52 @@ export function buildMapDay(accommodation, day) {
     key: `${day.dayNumber}-${stop.order}`, type: stop.type, order: stop.order, name: displayName(stop), originalName: stop.nameKo ? stop.name : null,
     position: position(stop), arrival: stop.arrival, departure: stop.departure, travel: stop.travel,
   }));
-  const route = [isDayTrip(day) ? null : hotel, ...stops];
+  const dayTrip = isDayTrip(day);
+  const transferSegments = [];
+  const transferWalks = [];
+  if (dayTrip) {
+    const firstTransit = transitGeometry(stops[0]?.travel);
+    const firstStop = stops[0];
+    const firstOrigin = firstStop?.travel?.mode === "WALK"
+      ? firstStop.position : firstTransit?.[0].points[0];
+    for (const transfer of day.transfers) {
+      if (!["DAY_TRIP_GO", "DAY_TRIP_BACK"].includes(transfer.kind)) continue;
+      const outbound = transfer.kind === "DAY_TRIP_GO";
+      const local = transitGeometry({mode: "TRANSIT", route: transfer.route}) ?? [];
+      const train = transitGeometry({mode: "TRANSIT", route: transfer.train?.route}) ?? [];
+      const [firstRide, secondRide] = outbound ? [local, train] : [train, local];
+      for (const ride of [firstRide, secondRide]) {
+        if (!ride.length) continue;
+        const rail = ride === train;
+        const start = ride[0], end = ride.at(-1);
+        transferSegments.push({
+          key: transfer.kind + (rail ? ":train" : ":local"),
+          mode: "TRANSIT", transitLegs: ride,
+          fromName: rail ? transfer.train.from : outbound ? hotel?.name ?? "숙소" : transfer.train?.to ?? start.path[0].nameKo ?? "도착역",
+          toName: rail ? transfer.train.to : outbound ? transfer.train?.from ?? end.path.at(-1).nameKo ?? "출발역" : hotel?.name ?? "숙소",
+          minutes: rail ? transfer.train.minutes : null,
+          directionsUrl: externalUrl(rail ? transfer.train.mapsUrl : transfer.mapsUrl),
+          path: [start.points[0], end.points.at(-1)],
+        });
+      }
+      // Missing rail geometry is an unknown ride, never a walk between cities.
+      const connections = [
+        // Stop.travel describes arrival at the stop. It cannot establish a walk
+        // from the last attraction to the intercity station on the way home.
+        [outbound ? hotelPosition : null, firstRide[0]?.points[0]],
+        [firstRide.at(-1)?.points.at(-1), secondRide[0]?.points[0]],
+        [secondRide.at(-1)?.points.at(-1), outbound ? firstOrigin : hotelPosition],
+      ];
+      for (const [index, [from, to]] of connections.entries()) {
+        if (needsWalk(from, to)) {
+          const localKey = transfer.kind + ":local", trainKey = transfer.kind + ":train";
+          const owners = index === 1 ? [localKey, trainKey] : [(index === 0) === outbound ? localKey : trainKey];
+          transferWalks.push({mode: "WALK", path: [from, to], owners});
+        }
+      }
+    }
+  }
+  const route = [dayTrip ? null : hotel, ...stops];
   const segments = [];
   for (let index = 1; index < route.length; index++) {
     const from = route[index - 1], to = route[index];
@@ -39,7 +92,7 @@ export function buildMapDay(accommodation, day) {
     const origin = from?.position ?? (isDayTrip(day) ? transitLegs?.[0].points[0] : null);
     if (origin && to?.position) segments.push({ key: to.key, mode: to.travel?.mode, minutes: to.travel?.minutes, fromOrder: from?.order ?? (isDayTrip(day) ? "도착역" : "숙소"), toOrder: to.order, fromName: from?.name ?? transitLegs?.[0].path[0].nameKo ?? transitLegs?.[0].path[0].name, toName: to.name, directionsUrl: to.directionsUrl, transitLegs, path: [origin, to.position] });
   }
-  return { points: route.filter((point) => point?.position), segments, missingCount: stops.filter((stop) => !stop.position).length + (accommodation && !hotel ? 1 : 0) };
+  return { dayTrip, transferSegments, transferWalks, points: [hotel, ...stops].filter((point) => point?.position), segments, missingCount: stops.filter((stop) => !stop.position).length + (accommodation && !hotel ? 1 : 0) };
 }
 
 export function mapPointTitle(point) {

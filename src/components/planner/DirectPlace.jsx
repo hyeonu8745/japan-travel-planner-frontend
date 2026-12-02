@@ -23,11 +23,11 @@ export default function DirectPlace({ tripId, stopType, busy, onSave }) {
   }
   return <section className="direct-place" aria-label="직접 찾기"><h4>직접 찾기</h4><fieldset disabled={pending || busy}>
     {!fixedKind && <label>검색 범위<select value={filter} onChange={e=>{setFilter(e.target.value);setChoice(null);}}><option value="">모든 장소</option>{Object.entries(placeKinds).map(([key,text])=><option key={key} value={key}>{text}</option>)}</select></label>}
-    <PlaceSearch tripId={tripId} type={fixedKind || filter} onPick={pick}/>
+    <PlaceSearch tripId={tripId} type={fixedKind || filter} onPick={pick} onInputChange={()=>setChoice(null)}/>
     <div className="direct-link-row"><label>구글 지도 공유 링크<input value={url} onChange={e=>{setUrl(e.target.value);setChoice(null);}}/></label>
     <button type="button" disabled={!url.trim()} onClick={lookup}>{pending ? "확인 중…" : "링크 확인"}</button></div>
     {error && <p role="alert">{error}</p>}
-    {choice && <div><strong>{choice.place.nameKo || choice.place.name}</strong>
+    {choice && <div className="direct-selection"><strong>{choice.place.nameKo || choice.place.name}</strong> <button type="button" className="direct-reselect" onClick={()=>setChoice(null)}>다시 고르기</button>
     {choice.check?.blocks?.map(t=><p role="alert" key={t}>{t}</p>)}{choice.check?.warnings?.map(t=><p className="notice-yellow" key={t}>{t}</p>)}
     {fixedKind && choice.place.source==="OUR_DATA" && choice.place.type!==fixedKind && <p role="alert">이 자리의 종류와 같은 장소를 골라주세요.</p>}
     {choice.check?.allowed !== false && !(fixedKind && choice.place.source==="OUR_DATA" && choice.place.type!==fixedKind) && <form onSubmit={e=>{e.preventDefault();onSave({source:choice.place.source,kind,id:choice.place.source === "OUR_DATA" ? choice.place.id : null,placeId:choice.place.source === "GOOGLE" ? choice.place.placeId : null,stopType:kind==="RESTAURANT"?meal:kind==="CAFE"?"CAFE":null,stayMinutes:minutes?Number(minutes):null});}}>

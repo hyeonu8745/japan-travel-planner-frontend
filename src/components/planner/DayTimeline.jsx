@@ -27,8 +27,45 @@ import PanelIcon from "./PanelIcon";
 import "../../styles/airportTransfers.css";
 
 const ART_ROOT = "/assets/ui-v2";
-function TransferRows({ day, position }) {
-  return dayTransfers(day, position).map((transfer, index) => <li className="timeline-airport-transfer" key={`${position}:${index}`}><time>{transfer.time?.slice(0,5) || ''}</time><span className="timeline-airport-dot" aria-hidden="true"/><div><PanelIcon name={transfer.kind === 'DAY_TRIP_GO' || transfer.kind === 'DAY_TRIP_BACK' ? 'TRANSIT' : transfer.kind?.startsWith('STAY_') || transfer.kind === 'HOTEL_DROP' || transfer.kind === 'HOTEL_PICKUP' ? 'luggage' : transfer.kind === 'CHECKOUT' ? 'bed' : 'clock'}/><span>{transfer.label}</span>{transfer.route && <TransitRoute travel={{mode:"TRANSIT",route:transfer.route}}/>}<OutsideLink url={transfer.mapsUrl}>길찾기</OutsideLink></div></li>);
+function TransferRows({ day, position, selectedOrder, onSelectTransfer }) {
+  return dayTransfers(day, position).map((transfer, index) => {
+    const outbound = transfer.kind === "DAY_TRIP_GO";
+    const dayTrip = outbound || transfer.kind === "DAY_TRIP_BACK";
+    const train = dayTrip ? transfer.train : null;
+    const title = train?.from && train?.to
+      ? (outbound ? ["숙소", train.from, train.to] : [train.from, train.to, "숙소"]).join(" → ")
+      : transfer.label;
+    const luggage = transfer.kind?.startsWith("STAY_") || ["HOTEL_DROP", "HOTEL_PICKUP"].includes(transfer.kind);
+    const icon = dayTrip ? "TRANSIT" : luggage ? "luggage" : transfer.kind === "CHECKOUT" ? "bed" : "clock";
+    const selection = (type, route, destination) => {
+      if (!dayTrip || !onSelectTransfer || !route?.segments?.every(segment => segment.path?.length >= 2) || !route.segments.length) return {};
+      const key = transfer.kind + ":" + type;
+      return {selected: selectedOrder === key, destination, onSelect: () => onSelectTransfer(key)};
+    };
+    const cityRoute = transfer.route && <TransitRoute travel={{mode: "TRANSIT", route: transfer.route}} {...selection("local", transfer.route, outbound ? train?.from || "출발역" : "숙소")}/>;
+    const trainRow = train && <><p className="day-trip-train">
+      <span>🚆 {train.from} → {train.to} · {train.label} 약 {train.minutes}분 · 편도 {train.fareYen.toLocaleString()}엔</span>
+      <OutsideLink url={train.mapsUrl}>길찾기</OutsideLink>
+    </p>
+      {train.route && <TransitRoute travel={{mode: "TRANSIT", route: train.route, minutes: train.minutes}} {...selection("train", train.route, train.to)}/>}
+    </>;
+    return <li className="timeline-airport-transfer" key={`${position}:${index}`}>
+      <time>{transfer.time?.slice(0,5) || ""}</time>
+      <span className="timeline-airport-dot" aria-hidden="true"/>
+      <div>
+        <PanelIcon name={icon}/><span>{title}</span>
+        {train ? <div className="day-trip-legs">
+          {!outbound && trainRow}
+          {cityRoute && <section>
+            <h4>{outbound ? `숙소 → ${train.from}` : `${train.to} → 숙소`}</h4>
+            {cityRoute}
+          </section>}
+          {outbound && trainRow}
+        </div> : cityRoute}
+        <OutsideLink url={transfer.mapsUrl}>길찾기</OutsideLink>
+      </div>
+    </li>;
+  });
 }
 
 const MOVE_ART = { WALK: "walk", TRANSIT: "transit", DRIVE: "drive" };
@@ -44,9 +81,10 @@ function ItineraryArt({ name, className = "" }) {
  * - onOpenDetail(stop): "상세 보기"를 눌렀을 때
  * 서버가 계산한 값을 그대로 보여주기만 한다 (시각, 이동, 여유 시간, 빠진 장소, 안내)
  */
-export default function DayTimeline({ facilityGuide, day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, readOnly = false, busy = false, onMeal, onOptimize, onStay, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
+export default function DayTimeline({ facilityGuide, day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, onSelectTransfer, readOnly = false, busy = false, onMeal, onTitle, onOptimize, onStay, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
   const dragIndex = useRef(null);
   const [dragging, setDragging] = useState(null);
+  const [titleDraft, setTitleDraft] = useState(null);
   const canEdit = !readOnly && !busy;
   const moveStop = (from, to) => {
     if (!canEdit || from == null || from === to || to < 0 || to >= day.stops.length) return;
@@ -69,7 +107,15 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
           <img src={image} alt={`${dayZonesLabel(day)} 지역 풍경`} />
         )}
         <div>
-          <h2>DAY {day.dayNumber} · {dayZonesLabel(day)}</h2>
+          {titleDraft === null || readOnly ? <div className="day-title-line">
+            <h2>DAY {day.dayNumber} · {dayZonesLabel(day)}</h2>
+            {!readOnly && <button type="button" aria-label="날 제목 수정" disabled={busy} onClick={() => setTitleDraft(day.title ?? "")}>✎</button>}
+          </div> : <form className="day-title-line" onSubmit={e => { e.preventDefault(); onTitle(titleDraft.trim()); }}>
+            <input aria-label="날 제목" placeholder={dayZonesLabel(day)} maxLength={30} value={titleDraft} autoFocus disabled={busy} onChange={e => setTitleDraft(e.target.value)}/>
+            <button disabled={busy}>저장</button>
+            <button type="button" disabled={busy || !day.title} onClick={() => onTitle("")}>원래대로</button>
+            <button type="button" disabled={busy} onClick={() => setTitleDraft(null)}>취소</button>
+          </form>}
           <p className="day-cover-meta"><span>{formatLongDate(day.date)}</span>{weatherDay?.suggestRainPlan && <button className="day-rain-action" type="button" disabled={readOnly || busy} onClick={onRainPlan}>☔ 비 오는 날 대안 보기</button>}</p>
         </div>
       </div>
@@ -89,15 +135,15 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
       </details>}
 
       {facilityGuide}
-      {!readOnly && <div className="manual-tools">{day.windowStart && day.windowEnd && <span>{day.windowStart.slice(0,5)} – {day.windowEnd.slice(0,5)}</span>}
+      {!readOnly && <div className="manual-tools day-tools">{day.windowStart && day.windowEnd && <span className="day-window">일정 시간 <b>{day.windowStart.slice(0,5)} – {day.windowEnd.slice(0,5)}</b></span>}
         {["LUNCH","DINNER","CAFE"].filter(type=>!day.stops.some(stop=>stop.type===type)).map(type=>{
           const time={LUNCH:"12:00",CAFE:"15:00",DINNER:"18:00"}[type];
           const index=day.stops.findIndex(stop=>stop.arrival>=time);
           return <button key={type} disabled={busy} onClick={()=>onMeal(type,index<0?day.stops.length:index)}>{{LUNCH:"점심",DINNER:"저녁",CAFE:"카페"}[type]} 추천 보기</button>;
         })}
-        {day.stops.length>1 && <button disabled={busy} onClick={onOptimize}>동선 정리</button>}</div>}
+        {day.stops.length>1 && <button className="day-optimize" disabled={busy} onClick={onOptimize}>동선 정리</button>}</div>}
       <ol className="timeline-list">
-        <TransferRows day={day} position="BEFORE"/>
+        <TransferRows day={day} selectedOrder={selectedOrder} onSelectTransfer={onSelectTransfer} position="BEFORE"/>
         {rows.map((row) => {
           if (row.kind === "start") {
             return (
@@ -189,7 +235,7 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
                 <PlaceArtwork place={{ ...(stop.type === "ATTRACTION" ? stop.attraction : stop.restaurant), name: stop.name, nameKo: stop.nameKo }} type={stop.type} className="timeline-place-art" />
                 <span className="timeline-place-kind">{stopKindLabel(stop.type)}</span>
                 <h3><button type="button" className="timeline-stop-select" aria-pressed={selectedOrder === stop.order} onClick={() => onSelectStop?.(stop)}><span className={`timeline-stop-number ${stop.type.toLowerCase()}`}>{String(stop.order).padStart(2, "0")}</span><span className="timeline-name-stack"><strong>{displayName(stop)}</strong>{stop.nameKo && <small>{stop.name}</small>}</span></button></h3>
-                <p>{stop.place ? <><small>직접 넣은 장소</small> <OutsideLink url={stop.place.mapsUrl}>구글 지도에서 보기</OutsideLink></> : stopSubtitle(stop)}{!stop.place && stop.type === "CAFE" && <span className="timeline-cafe-budget">{cafeBudgetLabel(stop.restaurant)}</span>}</p>
+                <p>{stop.place ? <span className="custom-stop-meta"><small className="custom-stop-badge">직접 넣은 장소</small><OutsideLink className="place-map-action" url={stop.place.mapsUrl}>Google 지도</OutsideLink></span> : stopSubtitle(stop)}{!stop.place && stop.type === "CAFE" && <span className="timeline-cafe-budget">{cafeBudgetLabel(stop.restaurant)}</span>}</p>
 
                 {stop.attraction?.mustSee && !stop.reasons?.some(reason => reason.code === "MUST_SEE") && <span className="must-see-badge">대표 명소</span>}
                 {stop.attraction?.historyNote && <p className="attraction-history-note">ⓘ {stop.attraction.historyNote}</p>}
@@ -204,14 +250,27 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
                 </div>}
                 {onOpenDetail && <button type="button" disabled={busy} onClick={() => onOpenDetail(stop)}>상세 보기 <span aria-hidden="true">›</span></button>}
               </div>
-                {!readOnly && <form className="manual-tools" onSubmit={event=>{event.preventDefault();onStay(stop.id,Number(event.currentTarget.elements.minutes.value));}}><label>체류 시간 <input key={stop.stayMinutes} name="minutes" type="number" min="10" max="600" required defaultValue={stop.stayMinutes}/>분</label><button disabled={busy}>저장</button></form>}
-                {!readOnly && days?.length>1 && <MoveStop manual={trip.planMode === "MANUAL"} days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
+              {!readOnly && <div className="stop-edit-panel">
+                <form className="stop-duration" onSubmit={event => {
+                  event.preventDefault();
+                  onStay(stop.id, Number(event.currentTarget.elements.minutes.value));
+                }}>
+                  <label>체류 시간
+                    <span className="stop-duration-value">
+                      <input key={stop.stayMinutes} name="minutes" type="number" min="10" max="600" required defaultValue={stop.stayMinutes}/>
+                      <span>분</span>
+                    </span>
+                  </label>
+                  <button type="submit" disabled={busy}>저장</button>
+                </form>
+                {days?.length > 1 && <MoveStop manual={trip.planMode === "MANUAL"} days={days} current={day} busy={busy} onMove={(target,position)=>onMove(stop.id,target,position)}/>}
+              </div>}
               </div>
             </li>
           );
         })}
         {addButton(day.stops.length)}
-        <TransferRows day={day} position="AFTER"/>
+        <TransferRows day={day} selectedOrder={selectedOrder} onSelectTransfer={onSelectTransfer} position="AFTER"/>
       </ol>
       </div>
 

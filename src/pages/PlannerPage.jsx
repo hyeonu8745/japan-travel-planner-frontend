@@ -113,9 +113,10 @@ function TripPlanner({tripId}) {
     ?? (date === stays.at(-1)?.to ? stays.at(-1) : null);
   const mapStay = Number.isFinite(activeStay?.lat) && Number.isFinite(activeStay?.lng) ? activeStay : displayedItinerary?.accommodation;
   const facilityGuide = <LuggageNotes notes={(facilities.data?.luggage ?? []).filter(n => n.dayNumber === dayNumber)} onPins={showFacilityPins}/>;
-  const facilityControls = <Facilities key={tripId+":"+dayNumber} day={currentDay} stay={mapStay} onPins={showFacilityPins} error={facilities.error} retry={facilities.reload}/>;
   const selectedStop = currentDay?.stops.find((stop) => stop.order === selectedOrder);
   const mapSelectedOrder = selectedOrder ?? (timelineSelection?.dayNumber === currentDay?.dayNumber && currentDay?.stops.some((stop) => stop.order === timelineSelection.order) ? timelineSelection.order : null);
+  const transferKey = timelineSelection?.dayNumber === currentDay?.dayNumber ? timelineSelection?.transferKey : null;
+  const facilityControls = <Facilities key={tripId+":"+dayNumber} selected={currentDay?.stops.find(stop => stop.order === mapSelectedOrder)} day={currentDay} stay={mapStay} onPins={showFacilityPins} error={facilities.error} retry={facilities.reload}/>;
   const nextStop = selectedStop ? currentDay.stops[currentDay.stops.indexOf(selectedStop) + 1] : null;
   const editable = !previewItinerary && !busy && trip?.status !== "READY_TO_GENERATE";
 
@@ -509,7 +510,7 @@ function TripPlanner({tripId}) {
           : days.map((label, index) => <button key={label} type="button" disabled>DAY {index + 1}<span>{label}</span></button>)}
       </nav>
       <main className={`workspace planner-map-layout${!hasItinerary || chatOpen ? " has-chat" : ""}${showTimeline && selectedStop && !candidates.kind ? " has-place-detail" : ""}`}>
-        <ItineraryMap facilityControls={facilityControls} facilities={facilityPins?.dayNumber===dayNumber ? facilityPins.pins : undefined} accommodation={mapStay} day={currentDay} selectedOrder={mapSelectedOrder} onShowAll={() => setTimelineSelection(null)} />
+        <ItineraryMap facilityControls={facilityControls} facilities={facilityPins?.dayNumber===dayNumber ? facilityPins.pins : undefined} accommodation={mapStay} day={currentDay} selectedOrder={mapSelectedOrder ?? transferKey} onShowAll={() => setTimelineSelection(null)} />
         {panel === "budget" && hasItinerary && !history.open ? <BudgetPanel budget={extras.budget} loading={extras.loading} error={extras.budgetError} onRetry={extras.reload} itinerary={itinerary} busy={busy} onOpenMeal={(number, order) => { closeCandidates(); setDayNumber(number); setSelectedOrder(order); setPanel("plan"); }} /> : panel === "excluded" && !history.open ? <ExcludedRestaurants restaurants={extras.excluded} loading={extras.loading} error={extras.excludedError} onRetry={extras.reload} busy={busy} readOnly={!!previewItinerary} removingId={allowingRestaurant} onAllow={handleAllowRestaurant} onClose={() => setPanel("plan")} /> : history.open ? <ItineraryHistory
           versions={history.versions} loading={history.loading} error={history.error}
           currentVersion={itinerary?.version} previewVersion={previewVersion} restoringVersion={restoringVersion}
@@ -529,10 +530,13 @@ function TripPlanner({tripId}) {
             onReplaceAlternative={(id) => handleCandidate(id, true)} replacingId={replacingId}
             onOpenAttractionCandidates={() => openCandidates("attraction")}
           /> : <DayTimeline facilityGuide={facilityGuide} key={`${currentDay.dayNumber}-${displayedItinerary.version}`} day={currentDay} trip={trip} onMeal={openCandidates} onOptimize={() => mutateItinerary(() => apiRequest(`/api/trips/${tripId}/itinerary/days/${currentDay.dayNumber}/optimize`, {method:"POST", body:{version:itinerary.version}}))}
+            onTitle={title => mutateItinerary(() => apiRequest(`/api/trips/${tripId}/itinerary/days/${currentDay.dayNumber}/title`, {
+              method: "PUT", body: { title, version: itinerary.version },
+            }))}
             onStay={(id,minutes) => mutateItinerary(() => apiRequest(`/api/trips/${tripId}/itinerary/stops/${id}/stay`, {method:"PUT",body:{minutes,version:itinerary.version}}))} onRoute={chooseRoute} days={displayedItinerary.days} onMove={moveToDay}
             weatherDay={weatherForDay(weather.data,currentDay)} onRainPlan={()=>openRainPlan(currentDay.dayNumber)}
             accommodation={displayedItinerary.accommodation} onOpenDetail={(stop) => openDetail(stop.order)}
-            selectedOrder={mapSelectedOrder} onSelectStop={(stop) => setTimelineSelection({ dayNumber: currentDay.dayNumber, order: stop.order })}
+            selectedOrder={mapSelectedOrder ?? transferKey} onSelectTransfer={key => setTimelineSelection({dayNumber: currentDay.dayNumber, transferKey: key})} onSelectStop={(stop) => setTimelineSelection({ dayNumber: currentDay.dayNumber, order: stop.order })}
             readOnly={!!previewItinerary || trip.status === "READY_TO_GENERATE"} busy={busy} onReorder={handleReorder} onAdd={(position) => openCandidates("add", position)}
           />
         ) : !hasItinerary ? <div className="preference-with-stays">{facilityGuide}<PreferencePanel preference={preference} onOpenChat={() => setChatOpen(true)} /></div> : <PreferencePanel preference={preference} onOpenChat={() => setChatOpen(true)} />}

@@ -36,3 +36,12 @@ test("버전의 모든 stopId가 바뀌어도 같은 날짜·순서의 선택을
   assert.equal(retainedSelection({ days: [{ dayNumber: 1, stops: [{ id: 9903, order: 3 }] }] }, selection), null);
   assert.equal(retainedSelection({ days: [{ dayNumber: 2, stops: [{ id: 9904, order: 2 }] }] }, selection), null);
 });
+
+test("서버의 확인 방식이 번호 목록보다 우선하고 사용자 날 제목을 표시한다", () => {
+  const reply = { awaitingConfirmation: true, assistantMessage: { content: "1. 장소 삭제\n2. 카페 추가" } };
+  assert.deepEqual(confirmationReplies({ ...reply, confirmType: "YES_NO" }), ["네", "그대로"]);
+  assert.deepEqual(confirmationReplies({ ...reply, confirmType: "CHOOSE" }), ["1", "2", "그대로"]);
+  assert.deepEqual(confirmationReplies({ ...reply, confirmType: "CHOOSE", assistantMessage: { content: "1. 라멘" } }), ["1", "그대로"]);
+  assert.equal(dayZonesLabel({ title: "교토 산책", zonesLabel: "기온" }), "교토 산책");
+  assert.equal(dayZonesLabel({ title: null, zonesLabel: "기온" }), "기온");
+});

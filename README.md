@@ -6,6 +6,10 @@ React와 Vite 기반 일본 여행 플래너입니다.
 
 `npm ci`로 설치한 뒤 `npm run dev`로 실행합니다. `npm run lint`로 코드 검사를, `node --test tests/*.test.mjs`로 테스트를 실행합니다. `npm run build`는 배포 파일을 `dist`에 생성합니다.
 
+## Spring Boot 시험 배포
+
+개발에서는 로컬 API를 사용하고, 운영 빌드에서는 같은 도메인의 `/api`를 사용합니다. 지도를 사용할 때는 빌드 환경에 `VITE_GOOGLE_MAPS_API_KEY`를 설정하세요. `npm run build` 후 `dist/` 안의 파일을 Spring 프로젝트의 `src/main/resources/static/`에 복사합니다. 직접 접속한 화면 주소는 서버에서 `index.html`로 연결하고 API와 정적 파일 요청은 각 경로에서 처리합니다.
+
 ## Cloudflare Pages 배포
 
 1. Pages 프로젝트에 프론트 저장소와 실제 배포 브랜치를 연결합니다. 저장소 루트를 기준으로 빌드 명령은 `npm run build`, 출력 디렉터리는 `dist`입니다. Node 버전은 `.node-version`에 맞춥니다.

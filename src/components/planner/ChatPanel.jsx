@@ -90,7 +90,7 @@ export default function ChatPanel({ tripId, initialPrompt, initialReady, tripSta
   const blocked = sending || loading || disabled || readOnly || !historyReady;
   const choices = confirmationReplies(replyState);
   const lastAssistant = messages.findLast((message) => message.role === 'ASSISTANT');
-  const options = choices.length ? chatOptions(replyState?.assistantMessage?.content) : [];
+  const options = choices.length && replyState?.confirmType !== "YES_NO" ? chatOptions(replyState?.assistantMessage?.content) : [];
   const quickReplies = editMode ? [] : QUICK_GATHERING;
   const aiAvatar = <span className="premium-ai-avatar" aria-hidden="true"><img src="/assets/ui-v2/ai-spark.svg" alt="" /></span>;
   return <aside className="chat premium-chat">
@@ -118,7 +118,7 @@ export default function ChatPanel({ tripId, initialPrompt, initialReady, tripSta
               <PlaceArtwork place={{ name: option.name, genreLabels: option.genreLabels, labels: option.genreLabels }} type={/식당|끼니|점심|저녁|타베로그|스시|라멘|돈카츠|장어/.test(message.content) ? 'LUNCH' : 'ATTRACTION'} />
               <span className="chat-option-copy"><b>{option.name}</b>{option.detail && <small>{option.detail}</small>}</span><span aria-hidden="true">›</span>
             </button>)}</div>}
-            {pending && <div className="chat-inline-confirmation">{(hasOptions ? ['그대로'] : choices).map((text) => <button key={text} type="button" disabled={blocked} className={text === '그대로' ? 'chat-keep-action' : 'chat-confirm-action'} onClick={() => send(text)}>{text === '그대로' ? '그대로 둘게요' : text === '네' ? '네, 바꿔주세요' : text}</button>)}</div>}
+            {pending && <div className="chat-inline-confirmation">{(hasOptions ? ['그대로'] : choices).map((text) => <button key={text} type="button" disabled={blocked} className={text === '그대로' ? 'chat-keep-action' : 'chat-confirm-action'} onClick={() => send(text)}>{text === '네' ? '네, 바꿀게요' : text}</button>)}</div>}
           </div>
           {!editMode && !readOnly && !pending && !sending && message.id === lastAssistant?.id && !ready && <div className="chat-inline-suggestions">{quickReplies.map((text) => <button key={text} type="button" disabled={blocked} onClick={() => send(text)}>{text}</button>)}</div>}
         </div></div>;
@@ -130,7 +130,7 @@ export default function ChatPanel({ tripId, initialPrompt, initialReady, tripSta
       <div ref={bottomRef} />
     </div>
     <form onSubmit={(event) => { event.preventDefault(); send(draft); }}>
-      <div className="chat-composer"><textarea aria-label="Tabi AI에 메시지 보내기" value={draft} maxLength={MAX_LENGTH} rows={2} placeholder={readOnly ? '과거 일정은 읽기 전용이에요' : editMode ? '예) 2일차 저녁 스시로 · 센소지 3일차로 · 방금 거 취소' : '예: 3박 4일, 혼자 가는 일본 미식 여행을 짜줘'} disabled={blocked} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(draft); } }} />
+      <div className="chat-composer"><textarea aria-label="Tabi AI에 메시지 보내기" value={draft} maxLength={MAX_LENGTH} rows={2} placeholder={readOnly ? '과거 일정은 읽기 전용이에요' : editMode ? '예) 2일차는 지브리 파크만 · 수족관 30분 더 · 2일차 동선 정리 · 2일차 제목 교토 산책으로 · 방금 거 취소' : '예: 3박 4일, 혼자 가는 일본 미식 여행을 짜줘'} disabled={blocked} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(draft); } }} />
       <button type="submit" aria-label="메시지 전송" disabled={blocked || !draft.trim()}><img src="/assets/ui-v2/send.svg" alt="" /></button></div>
       <small><span>Enter 전송 · Shift+Enter 줄바꿈</span><span>{draft.length} / {MAX_LENGTH}</span></small>
     </form>

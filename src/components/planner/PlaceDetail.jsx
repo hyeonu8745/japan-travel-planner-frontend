@@ -1,4 +1,3 @@
-import { OutsideLink } from "./VisitInfo";
 import { STOP_KIND_LABELS, cafeBudgetLabel } from '../../utils/stopPresentation';
 import { useState } from "react";
 import { useToast } from "../toastContext";
@@ -177,7 +176,7 @@ export default function PlaceDetail({
 
 
       <div className="body">
-        {stop.place ? <><h1>{displayName(stop)}</h1><small>직접 넣은 장소</small> <OutsideLink url={place.mapsUrl}>구글 지도에서 보기</OutsideLink>{scheduleInfo}{isMeal && editActions}</> : isMeal ? <RestaurantDetails key={stop.id} restaurantId={place.id} fallbackName={stop.name} visitDate={visitDate} heading={heading} onReplace={onOpenCandidates} readOnly={readOnly} busy={busy}>
+        {stop.place ? <><h1>{displayName(stop)}</h1><p className="custom-stop-meta"><small className="custom-stop-badge">직접 넣은 장소</small></p>{scheduleInfo}{isMeal && editActions}</> : isMeal ? <RestaurantDetails key={stop.id} restaurantId={place.id} fallbackName={stop.name} visitDate={visitDate} heading={heading} onReplace={onOpenCandidates} readOnly={readOnly} busy={busy}>
           {scheduleInfo}
           {(!readOnly || previous) && <section className="restaurant-edit-panel" aria-label="식당 선택">
             <h3>식당 선택</h3>
