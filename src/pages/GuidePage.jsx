@@ -69,9 +69,14 @@ const steps = [
     images: [["choices", "채팅으로 ‘2일차 점심 초밥 먹을래’라고 말하고 후보를 골라요."], ["changed", "선택한 식당과 다시 계산한 시간이 채팅에 표시돼요."]],
   },
   {
-    title: "이동 확인",
-    content: "구간마다 걷는 시간이나 대중교통 경로(탈 역, 노선, 갈아타는 역)가 나와요. 다른 길이 있으면 최대 3개(추천·덜 걷는 길·전철만 등) 중에 골라 저장할 수 있어요. Google 지도 길찾기로도 바로 이어져요. 당일치기 날에는 숙소에서 출발역까지 가는 길도 보여 줘요.",
-    images: [["route", "일정표에서 장소나 대중교통 이동 카드를 누르면 해당 구간이 지도에 강조돼요."]],
+    title: "이동 경로 선택과 확인",
+    content: "일정표의 ‘이동 경로 선택’에서 원하는 경로를 눌러요. 대안이 있는 구간은 최대 3개까지 비교할 수 있어요. 경로를 바꾸면 지도에 그려진 선과 카드의 승하차 역, 환승 횟수, 도보 거리도 함께 바뀌어요.",
+    note: "당일치기 날에는 숙소에서 출발역까지의 경로도 확인할 수 있어요. ‘길찾기’를 누르면 Google 지도에서 열려요.",
+    images: [
+      ["route-direct", "교토역에서 ‘추천 · 직통’을 고르면 EX100번 버스로 두 정거장을 간 뒤, 기요미즈도리에서 내려 목적지까지 547m 걸어요."],
+      ["route-rail", "같은 구간에서 ‘전철만 · 1번 환승’을 고르면 도후쿠지에서 갈아타고 기요미즈고조에서 내려요. 목적지까지 도보 거리는 1,266m예요."],
+      ["route", "일정표에서 장소나 대중교통 이동 카드를 누르면 해당 구간이 지도에 강조돼요."],
+    ],
   },
   {
     title: "장소 정보와 편의시설",
@@ -79,13 +84,12 @@ const steps = [
       "관광지 상세: 사진, 운영 시간, 휴관일, 입장료, 예약 안내, 공식 링크. Google 리뷰와 사진은 ‘리뷰 보기’를 누르면 볼 수 있어요.",
       "식당 상세: 장르, 예산(엔과 원), 휴무 요일, 가까운 역, 한국어 메뉴 여부. 한국인 리뷰에서 주의할 내용이 보이면 함께 알려 드려요.",
       "편의시설: 숙소나 고른 장소 근처의 편의점, ATM, 코인로커, 환전소, 관광 안내소, 화장실을 지도에서 찾아요.",
-      "첫날, 숙소를 옮기는 날, 마지막 날에는 짐 맡길 곳(숙소·역 근처 코인로커)을 안내해요.",
     ],
     images: [["place", "장소의 ‘상세 보기’에서 운영 정보와 고른 이유를 확인해요."], ["facilities", "지도에서 기준 숙소를 확인하고 ‘편의점’을 누르면 주변 점포의 이름과 위치가 표시돼요."]],
   },
   {
     title: "비용 확인",
-    content: "플래너 상단에서 ‘식비·교통비’를 누르세요. 먼저 여행 전체 예상 금액을 보고, 날짜별 식비를 펼쳐 각 끼니의 예산을 확인하세요. 교통비에는 1일권, 당일치기 왕복, 숙소를 옮길 때의 이동 운임도 반영돼요.",
+    content: "플래너 상단에서 ‘식비·교통비’를 누르세요. 먼저 여행 전체 예상 금액을 보고, 날짜별 식비에서 각 끼니의 예산을 확인하세요. 교통비에는 1일권, 당일치기 왕복, 숙소를 옮길 때의 이동 운임도 반영돼요.",
     images: [["budget-overview", "예상 식비와 교통비를 각각 확인하고, 아래 ‘식비 + 교통비’에서 일행 전체의 예상 합계를 보세요."]],
   },
   {
@@ -166,10 +170,19 @@ const topicAnswers = {
   "추천 제외와 AI": "AI가 취향을 정리하면 서버가 운영 상태와 추천 규칙을 확인해 일정을 짜요.",
 };
 
+function GuidePicker({ label, items, value, onChange }) {
+  return <label className="guide-picker">{label}
+    <select value={value} onChange={event => onChange(Number(event.target.value))}>
+      {items.map((item, index) => <option key={item} value={index}>{item}</option>)}
+    </select>
+  </label>;
+}
+
 function RecommendationGuide() {
   const [selected, select] = useState(0);
   const topic = criteria[selected];
   return <div className="criteria-reader">
+    <GuidePicker label="추천 주제" items={criteria.map(item => item.name)} value={selected} onChange={select} />
     <nav aria-label="추천 기준 주제">{criteria.map(({ name, icon }, index) =>
       <button key={name} type="button" aria-pressed={index === selected} onClick={() => select(index)}><PanelIcon name={icon}/>{name}</button>
     )}</nav>
@@ -200,6 +213,7 @@ function Content({ value }) {
 }
 
 const imageLabels = {
+  "route-direct": "추천 · 직통", "route-rail": "전철만 · 1번 환승", route: "지도에서 구간 확인",
   facilities: "편의시설 지도",
   "manual-search": "장소 검색", "manual-add": "일정에 넣기",
   generating: "생성 중", day: "하루 일정", place: "장소 상세",
@@ -217,6 +231,7 @@ function GuideWalkthrough() {
   }
 
   return <div className="guide-reader">
+    <GuidePicker label="단계 선택" items={steps.map((item, index) => `${index + 1}. ${item.title}`)} value={step} onChange={selectStep} />
     <nav aria-label="이용 방법 목차">
       {[["여행 준비", 0, 3], ["일정 만들기", 3, 6], ["확인·수정", 6, steps.length]].map(([label, start, end]) =>
         <div className="guide-stage" key={label}>
@@ -237,8 +252,8 @@ function GuideWalkthrough() {
           : <Link to="/trips/new">새 여행 만들기 →</Link>}</div>
       </header>
       <div key={title} className="guide-step-body">
-      <Content value={content} />
-      {note && <aside>{note}</aside>}
+      <div className="guide-instructions"><Content value={content} />
+      {note && <aside>{note}</aside>}</div>
       {current && <div className="guide-frame">
         {images.length > 1 && <div className="guide-shot-options" role="group" aria-label="예시 화면 선택">
           {images.map(([key], index) => <button key={key} aria-pressed={shot === index}

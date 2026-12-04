@@ -113,7 +113,7 @@
 .planner-v2 .premium-chat > form textarea {
   background: var(--planner-paper);
 }
-.planner-v2 .budget-panel :is(.budget-day-card, .budget-day-card > summary, .budget-meal, .budget-transport-box, .budget-explanation),
+.planner-v2 .budget-panel :is(.budget-day-card, .budget-day-card > header, .budget-meal, .budget-transport-box, .budget-explanation),
 .planner-v2 .taste-panel :is(.taste-group, .taste-food-grid > li, .taste-stats, .taste-empty),
 .planner-v2 .excluded-panel :is(.excluded-list li, .excluded-empty, .excluded-help),
 .planner-v2 .premium-history :is(.version-entry, .version-empty),

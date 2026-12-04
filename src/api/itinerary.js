@@ -4,6 +4,14 @@ export function deleteItineraryStop(tripId, stopId) {
   return apiRequest(`/api/trips/${tripId}/itinerary/stops/${stopId}`, { method: "DELETE" });
 }
 
+export function optimizeDay(tripId, dayNumber, version) {
+  return apiRequest(`/api/trips/${tripId}/itinerary/days/${dayNumber}/optimize`, {
+    method: "POST",
+    body: { version },
+    isNotice: (status, message) => status === 400 && /^이미 가장 짧은 (?:순서|동선|경로)/u.test(message),
+  });
+}
+
 export function reorderDay(tripId, dayNumber, stopIds, version) {
   return apiRequest(`/api/trips/${tripId}/itinerary/days/${dayNumber}/order`, {
     method: "PUT", body: { stopIds, version },

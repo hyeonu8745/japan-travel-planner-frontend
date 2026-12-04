@@ -7,6 +7,8 @@ let refreshFlight;
 let logoutFlight;
 let initialization;
 
+export class ApiNotice extends Error {}
+
 export class ApiError extends Error {
   constructor(status, message, traceId) {
     super(traceId ? `${message} · 오류 번호 ${traceId}` : message);
@@ -35,13 +37,16 @@ async function send(path, options, token) {
   }
 }
 
-async function read(response, responseType) {
+async function read(response, responseType, isNotice) {
   if (response.status === 204) return null;
   if (response.ok && responseType === "blob") return response.blob();
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const message = data?.message ?? "요청을 처리하지 못했습니다.";
     const traceId = data?.traceId || response.headers.get("X-Trace-Id");
+    if (isNotice?.(response.status, message)) {
+      throw new ApiNotice(message);
+    }
     if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && (traceId || response.status === 429)) {
       window.dispatchEvent(new CustomEvent("tabi-api-error", {detail:{message,traceId}}));
     }
@@ -100,7 +105,7 @@ export function logoutSession() {
 
 export async function apiRequest(
   path,
-  { method = "GET", body, auth = true, signal, cache, responseType = "json" } = {},
+  { method = "GET", body, auth = true, signal, cache, responseType = "json", isNotice } = {},
 ) {
   const protectedRequest = auth && !AUTH_ENDPOINTS.has(path);
   const options = { method, body, signal, cache };
@@ -124,5 +129,5 @@ export async function apiRequest(
       throw new ApiError(401, RELOGIN);
     }
   }
-  return read(response, responseType);
+  return read(response, responseType, isNotice);
 }

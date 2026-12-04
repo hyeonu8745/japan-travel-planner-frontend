@@ -118,7 +118,7 @@
 .profile-editor .profile-form .taste-fields > details {
   margin:0; padding:10px 0 0; background:transparent; border:0; border-top:1px solid #e2dcd0; border-radius:0;
 }
-.profile-editor .taste-fields > details > summary { color:#4b5c56; font-size:13px; }
+
 .profile-editor .taste-fields > details[open] > * + * { margin-top:12px; }
 .profile-editor .profile-form .profile-interests > .profile-field-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); }
 .planner-v2 .profile-editor .profile-form .profile-interests > .profile-field-grid > label { align-content:start; background:transparent; }

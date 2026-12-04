@@ -58,7 +58,8 @@
 .conditions-form .taste-choices { padding:8px 0 12px; }
 .conditions-form .taste-choices button { padding:8px 12px; font:inherit; font-size:.9em; border-radius:20px; }
 .conditions-form .taste-choices button[aria-pressed=true] { background:#254852; color:#fff; border-color:#254852; }
-.conditions-form .taste-fields details { border-color:#ddcfb9; padding:14px; }
+.conditions-form .taste-fields details { border:0; padding:0; background:transparent; }
+.conditions-form .taste-fields details[open] > summary { margin-bottom:12px; }
 .conditions-form .taste-fields details > label,.conditions-form .stay-editor section > label { margin:8px 0; display:block; }
 .conditions-form .taste-fields input[type=checkbox],.conditions-form .stay-editor input[type=checkbox] { width:auto; margin-inline-end:6px; accent-color:#99521d; }
 @media (max-width:760px) {

@@ -33,14 +33,14 @@ export default function BudgetPanel({ budget, loading, error, onRetry, itinerary
         <section className="budget-explanation" aria-label="계산 기준"><h2><PanelIcon name="info"/>식비 계산 기준</h2><p>일정에 포함된 점심·저녁 식당의 1인 예산 범위(타베로그)를 합산하고, 인원수와 기준 환율을 반영했어요.</p><p>{budget.note}</p>{(!budget.note?.includes('아침') || !budget.note?.includes('간식')) && <p>아침·간식은 포함하지 않았어요.</p>}<p>{budget.food?.unknownMeals > 0 ? `예산 정보가 없는 식당 ${budget.food.unknownMeals}곳은 빠졌어요` : '예산 정보가 없는 식당은 합계에서 제외돼요.'}</p></section>
         {budget.transport && <TransportBudgetDetails transport={budget.transport}/>}
         <section className="budget-day-section" aria-labelledby="budget-days-title"><div className="budget-section-title"><h2 id="budget-days-title"><PanelIcon name="calendar"/>날짜별 식비</h2><small>날짜 합계는 일행 전체 기준</small></div>
-          <div className="budget-day-list">{budget.days?.map((day,index) => <details className="budget-day-card" key={day.dayNumber} open={index === 0}>
-            <summary><span className="budget-day-number">{String(day.dayNumber).padStart(2,'0')}</span><span className="budget-day-date"><b>DAY {day.dayNumber}</b><small>{day.date}</small></span><span className="budget-day-total">{krwRange(day.minKrw,day.maxKrw)}<small>일행 전체</small></span><span className="budget-day-chevron" aria-hidden="true">⌄</span></summary>
+          <div className="budget-day-list">{budget.days?.map(day => <section className="budget-day-card" key={day.dayNumber}>
+            <header><span className="budget-day-number">{String(day.dayNumber).padStart(2,'0')}</span><span className="budget-day-date"><b>DAY {day.dayNumber}</b><small>{day.date}</small></span><span className="budget-day-total">{krwRange(day.minKrw,day.maxKrw)}<small>일행 전체</small></span></header>
             <ul>{day.meals?.map((meal,mealIndex) => {
               const stop = mealStop(itinerary,day.dayNumber,meal);
               const price = meal.budgetText && meal.budgetText !== '-' ? meal.budgetText : '예산 정보 없음';
               return <li className={meal.estimated ? "budget-meal is-estimated" : "budget-meal"} key={`${meal.type}-${mealIndex}`}>{!meal.estimated && <span className="budget-meal-art"><PlaceArtwork type={meal.type} place={{...stop?.restaurant,...meal}}/></span>}<div className="budget-meal-copy"><small>{stopKindLabel(meal.type)}</small><b>{meal.nameKo || meal.name}{meal.estimated && <em className="estimated-meal-badge">예상</em>}</b>{meal.nameKo && <span>{meal.name}</span>}<p>{price}<em>1인 기준</em></p></div>{stop && <button type="button" disabled={busy} onClick={()=>onOpenMeal(day.dayNumber,stop.order)} aria-label={`${meal.nameKo || meal.name} 상세 보기`}>상세 <span aria-hidden="true">↗</span></button>}</li>;
             })}</ul>
-          </details>)}</div>
+          </section>)}</div>
         </section>
 
       </>}

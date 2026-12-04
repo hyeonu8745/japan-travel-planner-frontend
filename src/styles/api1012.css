@@ -16,14 +16,12 @@
 .planner-ready-compact>button:disabled{opacity:.5;cursor:default;}
 @media(max-width:600px){.planner-ready-compact>span{display:none;}}
 
-.manual-tools,.facility-guide,.place-summary {margin:10px 16px;padding:10px 12px;background:#fffaf2;border:1px solid #ded5c9;border-radius:9px;color:#253c48}
+.manual-tools,.place-summary {margin:10px 16px;padding:10px 12px;background:#fffaf2;border:1px solid #ded5c9;border-radius:9px;color:#253c48}
 .manual-tools {display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
 .timeline-stop-surface>.manual-tools {grid-column:1/-1;margin:0}
 .manual-tools input {width:5em}
-.manual-tools button,.facility-guide button,.facility-guide select {font:inherit;padding:5px 8px;border:1px solid #cbbfab;border-radius:5px;background:#fff;color:inherit}
-.facility-guide {font-size:12px}.facility-guide summary {cursor:pointer;padding:5px 0}.facility-guide li {margin:5px 0}
+.manual-tools button {font:inherit;padding:5px 8px;border:1px solid #cbbfab;border-radius:5px;background:#fff;color:inherit}
 
-.preference-with-stays {min-width:0;min-height:0;overflow:auto}
 
 .google-map-canvas .map-facilities {box-sizing:border-box;max-width:100%;min-height:0;pointer-events:auto;overflow:auto;background:#fffdf9f7;border:1px solid #d5ccbc;border-radius:10px;padding:7px;box-shadow:0 2px 8px #182c361a;color:#233c49;font-size:12px}
 .facility-types {display:flex;gap:5px;overflow-x:auto;padding:2px}
@@ -41,15 +39,7 @@
   transform:translateX(-50%) rotate(45deg);
 }
 
-.timeline-scroll :is(.facility-guide,.day-tools) {margin:10px 0;padding:12px 14px;background:#fcfaf5;border:1px solid #ded7ca;border-radius:9px;color:#30434b}
-.facility-guide h4 {margin:0;font-size:14px}
-.facility-guide section > p {margin:5px 0 0;line-height:1.65;overflow-wrap:anywhere}
-.facility-guide details {border-top:1px solid #e2dbcf;margin-top:9px;padding-top:5px}
-.facility-guide summary {color:#495c59;font-weight:600}
-.facility-guide details > strong {display:block;margin:8px 0 4px;font-size:12px}
-.facility-guide .locker-list {list-style:none;padding:0;margin:0}
-.facility-guide .locker-list li {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:4px 0}
-.facility-guide .locker-list a {margin-inline-start:auto;color:#285b62}
+.timeline-scroll .day-tools {margin:10px 0;padding:12px 14px;background:#fcfaf5;border:1px solid #ded7ca;border-radius:9px;color:#30434b}
 .day-tools .day-window {display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-right:auto;color:#52625e}
 .day-window b {color:#263e46;font-variant-numeric:tabular-nums}
 .day-tools button {min-height:32px;border-radius:6px}

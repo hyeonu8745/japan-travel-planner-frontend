@@ -12,7 +12,7 @@
 .tabi-public.postcard-home h1 { font-family: inherit; margin: 14px 0 22px; color: #102d42; font-weight: 600; }
 .postcard-home h1 em { font-style: normal; text-decoration: underline #ef831d; text-underline-offset: .13em; text-decoration-thickness: .065em; }
 .postcard-cities { display: flex; flex-wrap: wrap; gap: 7px; margin: 20px 0; }
-.postcard-cities button, .postcard-cities select, .postcard-request input {
+.postcard-cities button, .postcard-cities select {
   border: 1px solid #d7c4ae; background: #fffaf3; color: #1b3448; border-radius: 9px; padding: 11px 14px; font: inherit;
 }
 .postcard-cities button[aria-pressed="true"] { border-color: #ce650f; background: #ffe8cc; }
@@ -22,15 +22,15 @@
 .postcard-request input { margin-top: 10px; width: min(100%, 420px); }
 .postcard-art { margin: 0; text-align: right; min-width: 0; }
 .postcard-art img { display: block; width: 100%; mask-image: linear-gradient(90deg, transparent, black 7%, black 98%, transparent), linear-gradient(transparent, black 5%, black 94%, transparent); mask-composite: intersect; }
-.postcard-art button, .all-city-scenes summary {
+.postcard-art button {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 44px; padding: 9px 17px; box-sizing: border-box;
   border: 1px solid #b89472; border-radius: 12px;
   background: #fffcf6; color: #263a48; font: inherit; font-size: 1rem;
   font-weight: 500; line-height: 1.4; cursor: pointer;
 }
-.postcard-art button:hover, .all-city-scenes summary:hover { background: #fff0dc; border-color: #995523; }
-.postcard-art button:focus-visible, .all-city-scenes summary:focus-visible { outline: 3px solid #854519; outline-offset: 3px; }
+.postcard-art button:hover { background: #fff0dc; border-color: #995523; }
+.postcard-art button:focus-visible { outline: 3px solid #854519; outline-offset: 3px; }
 .postcard-art button span { color: #9a4e18; }
 
 .postcard-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #e0ccb6; border-radius: 16px; background: #fffbf5e6; padding: 16px 10px; margin: 24px 0; }
@@ -93,13 +93,6 @@
 .city-scene i { position: absolute; right: 9px; bottom: 7px; background: #fffcf5; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-style: normal; }
 .city-scene:hover, .city-scene:focus-visible { border-color: #c77631; }
 .all-city-scenes { margin-top: 12px; }
-.all-city-scenes summary { list-style: none; }
-.all-city-scenes summary::-webkit-details-marker { display: none; }
-.all-city-scenes summary::after {
-  content: ""; width: 8px; height: 8px; border: solid #91491d;
-  border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
-}
-.all-city-scenes[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .all-city-scenes:not([open]) .when-open, .all-city-scenes[open] .when-closed { display: none; }
 .all-city-scenes[open] summary { margin-bottom: 10px; }
 @media (max-width: 640px) {

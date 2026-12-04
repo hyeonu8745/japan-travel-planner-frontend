@@ -81,7 +81,7 @@ function ItineraryArt({ name, className = "" }) {
  * - onOpenDetail(stop): "상세 보기"를 눌렀을 때
  * 서버가 계산한 값을 그대로 보여주기만 한다 (시각, 이동, 여유 시간, 빠진 장소, 안내)
  */
-export default function DayTimeline({ facilityGuide, day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, onSelectTransfer, readOnly = false, busy = false, onMeal, onTitle, onOptimize, onStay, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
+export default function DayTimeline({ day, trip, accommodation, onOpenDetail, selectedOrder = null, onSelectStop, onSelectTransfer, readOnly = false, busy = false, onMeal, onTitle, onOptimize, onStay, onReorder, onRoute, onAdd, days, onMove, weatherDay, onRainPlan }) {
   const dragIndex = useRef(null);
   const [dragging, setDragging] = useState(null);
   const [titleDraft, setTitleDraft] = useState(null);
@@ -125,16 +125,14 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
       </div>
 
       <div className="timeline-scroll" role="region" aria-label={`DAY ${day.dayNumber} 일정`} tabIndex={0}>
-      {(day.warnings?.length > 0 || day.dropped?.length > 0 || hasTransit) && <details className="timeline-day-notes">
-        <summary><span className="timeline-notes-title">⚠ 일정 참고사항</span><span className="timeline-notes-count">{[day.warnings?.length > 0 && `안내 ${day.warnings.length}건`,day.dropped?.length > 0 && `제외 ${day.dropped.length}곳`,hasTransit && '교통 참고'].filter(Boolean).join(' · ')}</span><span className="timeline-notes-toggle" aria-hidden="true"/></summary>
+      {(day.warnings?.length > 0 || day.dropped?.length > 0 || hasTransit) && <section className="timeline-day-notes" aria-label="일정 참고사항">
         <div className="timeline-notes-content">
           {day.warnings?.length > 0 && <section><h3>일정 안내</h3><ul>{day.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul></section>}
           {day.dropped?.length > 0 && <section><h3>시간이 맞지 않아 일정에서 뺀 곳</h3><ul>{day.dropped.map((place,index)=><li key={`${place.name}:${index}`}>{displayName(place)} · {place.reasonLabel}</li>)}</ul></section>}
           {hasTransit && <p className="timeline-notes-transit">대중교통 시간은 예상치예요. 실제 경로는 ‘길찾기’에서 확인하세요.</p>}
         </div>
-      </details>}
+      </section>}
 
-      {facilityGuide}
       {!readOnly && <div className="manual-tools day-tools">{day.windowStart && day.windowEnd && <span className="day-window">일정 시간 <b>{day.windowStart.slice(0,5)} – {day.windowEnd.slice(0,5)}</b></span>}
         {["LUNCH","DINNER","CAFE"].filter(type=>!day.stops.some(stop=>stop.type===type)).map(type=>{
           const time={LUNCH:"12:00",CAFE:"15:00",DINNER:"18:00"}[type];
@@ -184,16 +182,21 @@ export default function DayTimeline({ facilityGuide, day, trip, accommodation, o
                 ) : <span className="directions-unavailable">좌표가 없어 길찾기를 열 수 없어요.</span>}
                 {row.travel.mode === "TRANSIT" && !row.travel.route && <span className="directions-transit-note">열차·환승 안내는 Google 지도에서</span>}
               </div>
-              {row.travel.routeOptions?.length > 1 && !readOnly ? (
-                <details className="route-options">
-                  <summary>이동 경로 고르기 · {row.travel.routeOptions.find(o=>o.key===row.travel.routeKey)?.label || "추천"}</summary>
-                  {row.travel.routeOptions.map(option => <button type="button" key={option.key}
-                    disabled={busy} aria-pressed={option.key===row.travel.routeKey}
-                    onClick={()=>onRoute(row.to.id,option.key)}>{option.label}</button>)}
-                  <TransitRoute travel={row.travel} selected={selectedOrder===row.to.order} destination={displayName(row.to)} onSelect={()=>onSelectStop?.(row.to)}/>
-                </details>
-              ) : <TransitRoute travel={row.travel} selected={selectedOrder === row.to.order}
-                destination={displayName(row.to)} onSelect={() => onSelectStop?.(row.to)} />}
+              {row.travel.routeOptions?.length > 1 && !readOnly && (
+                <fieldset className="route-options" disabled={busy}>
+                  <legend>이동 경로 선택</legend>
+                  <div>{row.travel.routeOptions.map(option => (
+                    <label key={option.key}>
+                      <input type="radio" name={`route-${day.dayNumber}-${row.to.id}`}
+                        checked={option.key === (row.travel.routeKey ?? row.travel.routeOptions[0].key)}
+                        onChange={() => onRoute(row.to.id, option.key)} />
+                      {option.label}
+                    </label>
+                  ))}</div>
+                </fieldset>
+              )}
+              <TransitRoute travel={row.travel} selected={selectedOrder === row.to.order}
+                destination={displayName(row.to)} onSelect={() => onSelectStop?.(row.to)} />
               {!readOnly && <button className="timeline-add-inline" type="button" disabled={busy} onClick={() => onAdd?.(day.stops.indexOf(row.to))}>+ 장소</button>}
               </li>
               </Fragment>

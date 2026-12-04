@@ -5,6 +5,7 @@ import useRegions from "../hooks/useRegions";
 import PublicHeader from "../components/PublicHeader";
 
 import "../styles/postcardHome.css";
+import "../styles/travelDisclosure.css";
 
 const steps = [
   ["여행 조건 입력", "도시와 날짜, 인원, 예산을 정해요."],
@@ -31,18 +32,15 @@ function cityImage(label) {
   return `/assets/attractions-v2/${illustration}.png`;
 }
 
-const SUGGESTIONS = ["부모님과 편안한 일본 여행", "골목 산책과 로컬 맛집 위주로"];
-
 export default function HomePage() {
   const posterDialog = useRef(null);
   const navigate = useNavigate();
   const loggedIn = isLoggedIn();
   const catalogue = useRegions(loggedIn);
   const cityCount = catalogue.regions.reduce((sum, region) => sum + region.cities.length, 0);
-  const [prompt, setPrompt] = useState("");
 
   const startJourney = (destination) => {
-    const state = { prompt: prompt.trim() || undefined, destination };
+    const state = { destination };
     if (loggedIn) navigate("/trips/new", { state });
     else navigate("/auth", { state: { ...state, from: "/trips/new" } });
   };
@@ -84,10 +82,6 @@ export default function HomePage() {
                 </select>}
               </div>}
               <button className="postcard-start">일본 여행 계획 세우기 →</button>
-              <details className="postcard-request"><summary>여행 요청 미리 적기</summary>
-                <input aria-label="여행 요청" value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={1000} placeholder="예: 골목 산책과 로컬 맛집 위주로" />
-                <div className="tabi-examples">{SUGGESTIONS.map(text => <button key={text} type="button" onClick={() => setPrompt(text)}>{text}</button>)}</div>
-              </details>
             </form>
           </div>
           <figure className="postcard-art">
@@ -112,7 +106,7 @@ export default function HomePage() {
           <header><div><h2 id="destination-title">도시 탐색하기</h2><p>일본의 매력적인 도시들을 만나보세요.</p></div>
             {catalogue.data && <span>{catalogue.regions.length}개 권역 · {cityCount}개 도시</span>}
           </header>
-          {!loggedIn ? <div className="destination-signin"><p>로그인하면 여행할 권역과 도시, 당일치기 후보를 볼 수 있어요.</p><button type="button" onClick={() => navigate('/auth', { state: { from: '/', prompt } })}>로그인하고 도시 둘러보기 →</button></div> : catalogue.loading ? <p role="status">여행할 도시를 불러오고 있어요…</p> : catalogue.error ? <div role="alert"><p>{catalogue.error}</p><button type="button" onClick={catalogue.reload}>도시 다시 불러오기</button></div> : <>
+          {!loggedIn ? <div className="destination-signin"><p>로그인하면 여행할 권역과 도시, 당일치기 후보를 볼 수 있어요.</p><button type="button" onClick={() => navigate('/auth', { state: { from: '/' } })}>로그인하고 도시 둘러보기 →</button></div> : catalogue.loading ? <p role="status">여행할 도시를 불러오고 있어요…</p> : catalogue.error ? <div role="alert"><p>{catalogue.error}</p><button type="button" onClick={catalogue.reload}>도시 다시 불러오기</button></div> : <>
             <div className="city-scenes">{explorerCities.map(city => {
               const english = landmarkNames.get(city.label);
               const scene = ["Tokyo", "Osaka", "Kyoto"].includes(english)
@@ -125,7 +119,7 @@ export default function HomePage() {
                 <i aria-hidden="true">→</i>
               </button>;
             })}</div>
-            <details className="all-city-scenes"><summary>
+            <details className="all-city-scenes"><summary className="travel-disclosure-button">
               <span className="when-closed">모든 도시 보기</span>
               <span className="when-open">도시 목록 접기</span>
             </summary>

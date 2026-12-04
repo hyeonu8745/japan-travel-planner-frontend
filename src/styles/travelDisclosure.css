@@ -1,0 +1,16 @@
+details > summary.travel-disclosure-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 9px 17px; box-sizing: border-box;
+  border: 1px solid #b89472; border-radius: 12px;
+  background: #fffcf6; color: #263a48; font: inherit; font-size: 1rem;
+  font-weight: 500; line-height: 1.4; cursor: pointer;
+}
+details > summary.travel-disclosure-button { width:fit-content; list-style:none; }
+details > summary.travel-disclosure-button::-webkit-details-marker { display:none; }
+details > summary.travel-disclosure-button:hover { background:#fff0dc; border-color:#995523; }
+details > summary.travel-disclosure-button:focus-visible { outline:3px solid #854519; outline-offset:3px; }
+details > summary.travel-disclosure-button::after {
+  content: ""; width: 8px; height: 8px; border: solid #91491d;
+  border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+}
+details[open] > summary.travel-disclosure-button::after { transform: translateY(2px) rotate(225deg); }

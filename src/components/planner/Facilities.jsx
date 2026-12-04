@@ -1,34 +1,10 @@
 import {useCallback,useEffect,useState} from "react";
 import {apiRequest} from "../../api/client";
 import useTripResource from "../../hooks/useTripResource";
-import {OutsideLink} from "./VisitInfo";
 
 const types = {CONVENIENCE:"편의점", ATM:"ATM", LOCKER:"코인로커", EXCHANGE:"환전소", INFO:"관광 안내소", PUBLIC_BATH:"온천·목욕탕", TOILETS:"화장실", ELEVATORS:"엘리베이터"};
 const empty = [];
 const hasPosition = p => Number.isFinite(p?.lat) && Number.isFinite(p?.lng);
-
-function FacilityList({items, onPins}) {
-  if (!items?.length) return null;
-  return <ul className="locker-list">{items.map(p => <li key={p.id}>
-    <button type="button" onClick={() => onPins([p])}>{p.name || p.typeLabel}{p.distanceMeters != null && ` · ${p.distanceMeters}m`}</button>
-    {p.paid != null && <small>{p.paid ? "유료" : "무료"}</small>}
-    {p.openingHours && <small>{p.openingHours}</small>}
-    <OutsideLink url={p.mapsUrl}>지도</OutsideLink>
-  </li>)}</ul>;
-}
-
-export function LuggageNotes({notes, onPins}) {
-  if (!notes.length) return null;
-  return <div className="facility-guide">{notes.map(n => <section key={n.kind}>
-    <h4>{{ARRIVAL:"도착일 짐 보관", MOVE:"숙소 이동일 짐 보관", DEPARTURE:"출발일 짐 보관"}[n.kind] || "짐 보관 안내"}</h4>
-    <p>{n.note}</p>
-    {(!!n.lockers?.length || !!n.stationLockers?.length) && <details>
-      <summary>주변 코인로커</summary>
-      {!!n.lockers?.length && <><strong>숙소 주변</strong><FacilityList items={n.lockers} onPins={onPins}/></>}
-      {!!n.stationLockers?.length && <><strong>{n.station?.name || "역"} 주변</strong><FacilityList items={n.stationLockers} onPins={onPins}/></>}
-    </details>}
-  </section>)}</div>;
-}
 
 function FacilityResults({center, type, onPins}) {
   const [radius, setRadius] = useState(1000);
@@ -49,6 +25,20 @@ function FacilityResults({center, type, onPins}) {
     : <small role="status">2km 안에 등록된 {types[type]} 시설이 없어요.</small>;
 }
 
+function bindFacilityWheel(strip) {
+  if (!strip) return;
+  function scrollButtons(event) {
+    if (event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    strip.scrollLeft += delta * unit;
+  }
+  strip.addEventListener("wheel", scrollButtons, {passive: false});
+  return () => strip.removeEventListener("wheel", scrollButtons);
+}
+
 function FacilityOrigin({selected, stay, first, type, setType, onPins}) {
   const [useStay, setUseStay] = useState(false);
   const place = hasPosition(selected) ? selected : null;
@@ -57,16 +47,14 @@ function FacilityOrigin({selected, stay, first, type, setType, onPins}) {
   const name = point => point.nameKo || point.name;
   return <>
     {center && <>
-      <div className="facility-origin" role="group" aria-label="편의시설 기준 위치">
-        <b>기준</b>
-        {hotel && place ? <>
-          <button type="button" aria-pressed={useStay} onClick={() => setUseStay(true)}>숙소</button>
-          <button type="button" aria-pressed={!useStay} onClick={() => setUseStay(false)}>{name(place) || "선택한 장소"}</button>
-        </> : <span>{center === hotel ? "숙소" : place ? "선택한 장소" : "첫 장소"}</span>}
+      <div ref={bindFacilityWheel} className="facility-types" role="group" aria-label={`${name(center) || "기준 위치"} 주변 편의시설`}>
+        {Object.entries(types).map(([key,label]) =>
+          <button key={key} type="button" title={`${name(center) || "기준 위치"} 주변 ${label}`} aria-pressed={type===key} onClick={() => setType(type===key ? "" : key)}>{label}</button>)}
+        {hotel && place && <button type="button" className="facility-origin-switch"
+          title="편의시설 검색 기준 바꾸기" onClick={() => setUseStay(!useStay)}>
+          기준 · {useStay ? "숙소" : name(place) || "선택한 장소"}
+        </button>}
       </div>
-      <small className="facility-center-name">{name(center)}</small>
-      <div className="facility-types">{Object.entries(types).map(([key,label]) =>
-        <button key={key} type="button" aria-pressed={type===key} onClick={() => setType(type===key ? "" : key)}>{label}</button>)}</div>
     </>}
     <FacilityResults key={`${center?.lat}:${center?.lng}:${type}`} center={center} type={type} onPins={onPins}/>
   </>;

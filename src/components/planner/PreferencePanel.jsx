@@ -15,7 +15,7 @@ function PreferenceGroup({ title, icon, items, tone = '', count = items.length, 
   </section>;
 }
 
-export default function PreferencePanel({ preference, onOpenChat }) {
+export default function PreferencePanel({ trip, preference, onOpenChat }) {
   const constraints = preference.constraints ?? [];
   const liked = constraints.filter(item => item.category === 'FOOD_PREFER');
   const foods = [...new Map(liked.flatMap(item => preferenceFoods(item.description)).map(food => [food.key, food])).values()];
@@ -31,8 +31,8 @@ export default function PreferencePanel({ preference, onOpenChat }) {
         <p>{preference.summary}</p>
       </section>}
       <dl className="taste-stats">
-        <div><PanelIcon name="calendar" /><dt>첫날 도착</dt><dd>{formatTime(preference.arrivalTime)}</dd></div>
-        <div><PanelIcon name="clock" /><dt>마지막 날 출발</dt><dd>{formatTime(preference.departureTime)}</dd></div>
+        <div><PanelIcon name="calendar" /><dt>첫날 도착</dt><dd>{formatTime(trip?.arrivalFlightTime || preference.arrivalTime)}</dd></div>
+        <div><PanelIcon name="clock" /><dt>마지막 날 출발</dt><dd>{formatTime(trip?.departureFlightTime || preference.departureTime)}</dd></div>
         <div><PanelIcon name="card" /><dt>식비 비중</dt><dd>{Math.round((preference.foodBudgetRatio ?? 0.4) * 100)}<span>%</span></dd></div>
       </dl>
       {constraints.length === 0 && <div className="taste-empty"><img src="/assets/ui-v2/ai-spark.svg" alt="" aria-hidden="true" /><h2>어떤 여행을 좋아하세요?</h2><p>AI와 대화하면 좋아하는 음식과 여행 방식이<br />여기에 하나씩 정리돼요.</p></div>}

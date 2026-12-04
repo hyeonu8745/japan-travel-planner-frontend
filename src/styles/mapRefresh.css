@@ -55,17 +55,31 @@
 .google-route-legend .route-key-sample::before { content: none; }
 
 .google-map-canvas .map-overlay-stack {
-  position:absolute; z-index:2; top:12px; left:12px;
-  width:min(320px, calc(100% - 76px)); max-height:calc(100% - 76px);
-  display:flex; flex-direction:column; align-items:flex-start; gap:6px;
-  pointer-events:none;
+  position:absolute; z-index:2; top:12px; left:10px; right:184px;
+  display:flex; align-items:flex-start; gap:6px; pointer-events:none;
 }
+.google-map-canvas .map-overlay-stack .map-facilities {
+  flex:1 1 0; min-width:0; margin:0; padding:0;
+  border:0; box-shadow:none; background:transparent; overflow:visible;
+}
+.map-overlay-stack .facility-types {
+  display:flex; align-items:center; overflow-x:auto; overscroll-behavior-x:contain;
+  scrollbar-width:none; gap:5px; padding:2px; min-height:34px;
+}
+.map-overlay-stack .facility-types::-webkit-scrollbar {display:none}
+.map-overlay-stack .facility-types button {
+  flex:none; white-space:nowrap; border-radius:18px; padding:6px 10px;
+  box-shadow:0 1px 3px #243d4924;
+}
+.map-overlay-stack .map-facilities > [role=status] {background:#fffdf9;border-radius:5px}
 .google-itinerary-map .map-overlay-stack .google-route-legend {
-  position:static; box-sizing:border-box; flex:none;
-  max-width:100%;
+  position:static; box-sizing:border-box; flex:0 0 min(54%, 224px); min-width:0; max-width:none;
+  gap:3px 6px; padding:6px 7px; border-radius:6px; font-size:10px; line-height:1.25;
 }
+.map-overlay-stack .route-key-sample svg {width:19px;height:10px}
 .google-itinerary-map .map-overlay-stack .google-route-legend a {pointer-events:auto}
-.google-map-canvas {container-type:inline-size}
-@container (max-width:520px) {
-  .map-overlay-stack .google-route-legend {width:calc(100cqw - 180px)}
+.google-itinerary-map .map-overlay-stack .google-route-legend small {line-height:1.2}
+
+@container map-panel (max-width:450px) {
+  .google-map-canvas .map-overlay-stack {left:6px; right:166px; gap:4px}
 }

@@ -3,6 +3,8 @@ import { getMustSee, getVisited } from "../api/places";
 import useTripResource from "../hooks/useTripResource";
 import PlaceSearch, { PlaceChoice } from "./PlaceSearch";
 
+import "../styles/travelDisclosure.css";
+
 export function Choices({ label, options, value, onChange }) {
   return <fieldset className="taste-choices"><legend>{label}</legend>{options.map(([key,text])=><button type="button" key={String(key)} aria-pressed={value===key} onClick={()=>onChange(key)}>{text}</button>)}</fieldset>;
 }
@@ -32,7 +34,7 @@ export default function TasteFields({ values, updateTaste, tripId, children, dis
     {pick("companion","누구와 함께 가나요?",[[null,"선택 안 함"],["SOLO","혼자"],["FRIENDS","친구"],["COUPLE","연인"],["KIDS","아이 동반"],["PARENTS","부모님"]])}
     {children}
     {pick("style","여행 스타일",[["FAMOUS","대표 명소 위주"],["BALANCED","반반"],["HIDDEN","덜 알려진 곳"]])}
-    <details onToggle={e=>setExpanded(e.currentTarget.open)}><summary>더 자세히</summary>
+    <details onToggle={e=>setExpanded(e.currentTarget.open)}><summary className="travel-disclosure-button">{expanded ? "상세 조건 접기" : "더 자세히"}</summary>
     {pick("dayStart","하루 시작",[["EARLY","8:30"],["NORMAL","9:30"],["LATE","11:00"]])}
     {pick("nightOut","밤에는",[[null,"관심사에 따라"+(values.interests.includes("NIGHT_VIEW")?" · 야경까지":"")],[true,"야경까지"],[false,"저녁 먹고 숙소로"]])}
     <fieldset><legend>피하고 싶은 것</legend>{[["STAIRS","계단·오르막"],["LONG_WALK","오래 걷기"],["PRICEY_FEE","2,000엔 넘는 입장료"]].map(([k,l])=><label key={k}><input type="checkbox" checked={t.avoids.includes(k)} onChange={()=>updateTaste("avoids",t.avoids.includes(k)?t.avoids.filter(v=>v!==k):[...t.avoids,k])}/>{l}</label>)}</fieldset>
