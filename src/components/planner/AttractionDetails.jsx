@@ -86,6 +86,11 @@ export default function AttractionDetails(props) {
     ["영업시간", s.openingHours], ["휴일", s.closedDays || s.holiday], ["가까운 역", s.station],
     ["주소", !props.heading && s.address],
   ].filter(([,value]) => value) : [];
+  const pubWithoutSmokingInfo = meal && !s.badges?.includes("SMOKING") &&
+    [...(s.genreLabels ?? []), ...(s.genre ?? "").split(/[,、]/)].some(
+      genre => /이자카야|居酒屋|다이닝바|와인바|칵테일바|^바$|バー/.test(genre.trim())
+    );
+  if (pubWithoutSmokingInfo) mealFacts.push(["흡연석", "방문 전 가게에 흡연석 여부를 확인해 주세요."]);
   const open = meal || reviews || photos;
   return <section className="place-summary">
     <div className="place-summary-top">

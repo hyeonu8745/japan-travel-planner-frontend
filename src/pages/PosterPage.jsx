@@ -175,7 +175,7 @@ function TripPoster({ tripId }) {
     </nav></header>
     <main className="poster-page">
     <header className="poster-studio-heading"><div><h1>{trip?.title || '나의 여행'} 포스터</h1><p>그림 지도와 하루별 상세 일정표를 한 파일로 간직하세요.</p></div>
-      <img className="studio-scenery" src="/assets/postcards/japan-postcards.jpg" alt="" />
+      <img className="studio-scenery" src="/assets/postcards/japan-postcards.webp" alt="" />
     </header>
     <details className="studio-settings" key={poster ? 'existing' : 'new'} open={!poster}>
       <summary>포스터 스타일과 캐릭터</summary>

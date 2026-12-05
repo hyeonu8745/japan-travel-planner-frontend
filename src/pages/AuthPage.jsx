@@ -28,7 +28,7 @@ export default function AuthPage() {
         <section className="entry-postcard">
           <h1>나의 일본 여행</h1>
           <p>저장한 일정과 포스터를 다시 펼쳐보세요.</p>
-          <img src="/assets/postcards/japan-postcards.jpg" alt="" />
+          <img src="/assets/postcards/japan-postcards.webp" alt="" />
         </section>
         <section className="auth-card">
           {getSession().message && <p role="alert" style={errorStyle}>{getSession().message}</p>}

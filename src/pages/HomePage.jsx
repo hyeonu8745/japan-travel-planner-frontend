@@ -29,7 +29,7 @@ function cityImage(label) {
   const landmark = landmarkNames.get(label);
   if (landmark) return `/assets/postcards/${landmark.toLowerCase()}.jpg`;
   const illustration = cityIllustrations.get(label) ?? "landmark";
-  return `/assets/attractions-v2/${illustration}.png`;
+  return `/assets/postcards/city-icons/${illustration}.webp`;
 }
 
 export default function HomePage() {
@@ -85,7 +85,7 @@ export default function HomePage() {
             </form>
           </div>
           <figure className="postcard-art">
-            <img src="/assets/postcards/japan-postcards.jpg" alt="후지산과 벚꽃 앞에 펼쳐 놓은 도쿄와 교토 여행 엽서" />
+            <img src="/assets/postcards/japan-postcards.webp" alt="후지산과 벚꽃 앞에 펼쳐 놓은 도쿄와 교토 여행 엽서" />
             <button type="button" aria-haspopup="dialog" onClick={() => posterDialog.current.showModal()}>실제 여행 포스터 보기 <span aria-hidden="true">↗</span></button>
           </figure>
           <dialog ref={posterDialog} className="tabi-poster-dialog" aria-labelledby="poster-heading">
@@ -93,7 +93,7 @@ export default function HomePage() {
               <form method="dialog"><button>닫기</button></form>
             </header>
             <img loading="lazy" src="/assets/posters/osaka-map.jpg" alt="오사카 여행 지도 · 1~2일차" />
-            <img loading="lazy" src="/assets/posters/osaka-day2.jpg" alt="2일차 교토 당일치기 상세 일정표 · 방문 시각, 이동 경로와 1인 비용 요약" />
+            <img loading="lazy" src="/assets/posters/osaka-day2.webp" alt="2일차 교토 당일치기 상세 일정표 · 방문 시각, 이동 경로와 1인 비용 요약" />
           </dialog>
         </section>
         <ol className="postcard-steps" aria-label="여행 계획 과정">

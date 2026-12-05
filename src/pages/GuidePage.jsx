@@ -280,7 +280,7 @@ export default function GuidePage() {
           <h1>{showCriteria ? "왜 이 장소를 골랐을까요?" : "나만의 일본 여행 만들기"}</h1>
           <p>{showCriteria ? ATTRACTION_SCOPE : "처음이라면 여행 조건부터 시작하세요. 궁금한 단계만 골라 볼 수도 있어요."}</p>
         </div>
-        <img src={showCriteria ? "/assets/postcards/kyoto-scene.jpg" : "/assets/postcards/japan-postcards.jpg"} alt="" />
+        <img src={showCriteria ? "/assets/postcards/kyoto-scene.jpg" : "/assets/postcards/japan-postcards.webp"} alt="" />
       </header>
       {showCriteria ? <RecommendationGuide /> : <GuideWalkthrough />}
       <div className="tabi-guide-actions"><Link to="/trips/new">새 여행 만들기 →</Link><Link to={showCriteria ? "/guide" : "/guide#criteria"}>{showCriteria ? "이용 방법 보기" : "추천 기준 보기"}</Link></div>

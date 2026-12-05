@@ -30,7 +30,7 @@ export default function TripSetupPage() {
       </header>
       <main className="setup-spread">
         <div className="setup-cover">
-          <img className="setup-cover-art" src="/assets/postcards/japan-postcards.jpg" alt="" />
+          <img className="setup-cover-art" src="/assets/postcards/japan-postcards.webp" alt="" />
           <h1>여행 조건 입력</h1>
           <p>머물 도시와 날짜를 고르면 타비가 예산과 이동 시간을 고려해 일정을 짜요.</p>
 

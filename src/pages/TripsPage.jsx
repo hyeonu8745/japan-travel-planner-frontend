@@ -112,7 +112,7 @@ export default function TripsPage() {
             <p>{user?.nickname ? user.nickname + "님의 " : ""}여행 일정과 포스터를 모아봤어요.</p>
             {user?.email && <small>{user.email}</small>}
           </div>
-          <img src="/assets/postcards/japan-postcards.jpg" alt="" />
+          <img src="/assets/postcards/japan-postcards.webp" alt="" />
         </header>
 
         <section className="trip-stats">
