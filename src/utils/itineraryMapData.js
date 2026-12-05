@@ -1,10 +1,11 @@
+import { transitLineColor } from "./mapAppearance.js";
 import { MODE_LABELS, hhmm } from "./itineraryFormat.js";
 
 import { externalUrl, travelMapsUrl } from "./travelPresentation.js";
 import { isDayTrip } from "./regionSelection.js";
 import { displayName } from "./itineraryPresentation.js";
 
-export const MAP_COLORS = { HOTEL: "#287365", ATTRACTION: "#07182d", LUNCH: "#27a9dc", DINNER: "#7560a8", CAFE: "#a87848" };
+export const MAP_COLORS = { HOTEL: "#287365", AIRPORT: "#285b88", ATTRACTION: "#07182d", LUNCH: "#27a9dc", DINNER: "#7560a8", CAFE: "#a87848" };
 
 function position(point) {
   if (point?.lat == null || point?.lng == null || point.lat === "" || point.lng === "") return null;
@@ -14,11 +15,11 @@ function position(point) {
 
 export function transitGeometry(travel) {
   if (travel?.mode !== "TRANSIT" || !travel.route?.segments?.length) return null;
-  const legs = travel.route.segments.map((segment) => {
+  const legs = travel.route.segments.map((segment, index) => {
     if (!Array.isArray(segment.path) || segment.path.length < 2) return null;
     const points = segment.path.map(position);
     if (points.some((point) => !point)) return null;
-    return { ...segment, points, color: /^#[\da-f]{6}$/i.test(segment.colour) ? segment.colour : "#788695" };
+    return { ...segment, points, color: transitLineColor(segment, index) };
   });
   return legs.every(Boolean) ? legs : null;
 }
@@ -41,12 +42,31 @@ export function buildMapDay(accommodation, day) {
   const dayTrip = isDayTrip(day);
   const transferSegments = [];
   const transferWalks = [];
-  if (dayTrip) {
+  const airports = new Map();
+  if (day?.transfers?.length) {
     const firstTransit = transitGeometry(stops[0]?.travel);
     const firstStop = stops[0];
     const firstOrigin = firstStop?.travel?.mode === "WALK"
       ? firstStop.position : firstTransit?.[0].points[0];
     for (const transfer of day.transfers) {
+      if (transfer.kind === "AIRPORT_TO_HOTEL" || transfer.kind === "HOTEL_TO_AIRPORT") {
+        const legs = transitGeometry({mode: "TRANSIT", route: transfer.route});
+        if (!legs) continue;
+        const arrival = transfer.kind === "AIRPORT_TO_HOTEL";
+        const path = [legs[0].points[0], legs.at(-1).points.at(-1)];
+        const endpoint = arrival ? legs[0].path[0] : legs.at(-1).path.at(-1);
+        const airportPosition = arrival ? path[0] : path[1];
+        const name = endpoint.nameKo || endpoint.name || "공항";
+        const key = `airport:${airportPosition.lat},${airportPosition.lng}`;
+        airports.set(key, {key, type: "AIRPORT", name, position: airportPosition});
+        const hotelName = hotel?.name ?? "숙소";
+        transferSegments.push({
+          key: transfer.kind + ":local", mode: "TRANSIT", transitLegs: legs, path,
+          fromName: arrival ? name : hotelName, toName: arrival ? hotelName : name,
+          minutes: transfer.minutes ?? null, directionsUrl: externalUrl(transfer.mapsUrl),
+        });
+        continue;
+      }
       if (!["DAY_TRIP_GO", "DAY_TRIP_BACK"].includes(transfer.kind)) continue;
       const outbound = transfer.kind === "DAY_TRIP_GO";
       const local = transitGeometry({mode: "TRANSIT", route: transfer.route}) ?? [];
@@ -92,11 +112,12 @@ export function buildMapDay(accommodation, day) {
     const origin = from?.position ?? (isDayTrip(day) ? transitLegs?.[0].points[0] : null);
     if (origin && to?.position) segments.push({ key: to.key, mode: to.travel?.mode, minutes: to.travel?.minutes, fromOrder: from?.order ?? (isDayTrip(day) ? "도착역" : "숙소"), toOrder: to.order, fromName: from?.name ?? transitLegs?.[0].path[0].nameKo ?? transitLegs?.[0].path[0].name, toName: to.name, directionsUrl: to.directionsUrl, transitLegs, path: [origin, to.position] });
   }
-  return { dayTrip, transferSegments, transferWalks, points: [hotel, ...stops].filter((point) => point?.position), segments, missingCount: stops.filter((stop) => !stop.position).length + (accommodation && !hotel ? 1 : 0) };
+  return { dayTrip, transferSegments, transferWalks, points: [hotel, ...stops, ...airports.values()].filter((point) => point?.position), segments, missingCount: stops.filter((stop) => !stop.position).length + (accommodation && !hotel ? 1 : 0) };
 }
 
 export function mapPointTitle(point) {
   if (point.type === "HOTEL") return `숙소 · ${point.name}`;
+  if (point.type === "AIRPORT") return point.name;
   const travel = point.travel;
   const movement = travel && `${MODE_LABELS[travel.mode] ?? travel.mode} ${travel.minutes}분${travel.distanceMeters != null ? ` · ${travel.distanceMeters.toLocaleString()}m` : ""}`;
   return [ `${point.order}. ${point.name}`, point.originalName, `${hhmm(point.arrival)}–${hhmm(point.departure)}`, movement && `앞 장소에서 ${movement}` ].filter(Boolean).join("\n");

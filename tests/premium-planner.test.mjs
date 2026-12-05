@@ -11,8 +11,8 @@ test('장르 순서대로 이미지를 선택하고 이름만으로 음식을 �
   assert.equal(foodArtworkKey({ genre:'とんかつ' }), 'tonkatsu');
 });
 test('미지의 음식은 잘못된 음식 그림 대신 중립 식탁 그림을 쓴다', () => {
-  assert.equal(placeArtwork({ genreLabels:['미분류 음식'] }, 'LUNCH'), '/assets/food-v2/dining.png');
-  assert.equal(placeArtwork({ genreLabels:['퓨전 요리'] }, 'LUNCH'), '/assets/food-v2/creative.png');
+  assert.equal(placeArtwork({ genreLabels:['미분류 음식'] }, 'LUNCH'), '/assets/food-v2/dining.webp');
+  assert.equal(placeArtwork({ genreLabels:['퓨전 요리'] }, 'LUNCH'), '/assets/food-v2/creative.webp');
   assert.equal(foodArtworkKey({ genreLabels:['채식 메뉴'] }), null);
 });
 test('사용자가 지적한 실제 두 장소는 체험 시설·공방 이미지로 구분한다', () => {

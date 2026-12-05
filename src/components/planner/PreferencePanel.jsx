@@ -37,7 +37,7 @@ export default function PreferencePanel({ trip, preference, onOpenChat }) {
       </dl>
       {constraints.length === 0 && <div className="taste-empty"><img src="/assets/ui-v2/ai-spark.svg" alt="" aria-hidden="true" /><h2>어떤 여행을 좋아하세요?</h2><p>AI와 대화하면 좋아하는 음식과 여행 방식이<br />여기에 하나씩 정리돼요.</p></div>}
       <PreferenceGroup title="좋아하는 음식" icon="food" items={liked} count={foods.length || liked.length} tone="taste-liked">
-        {foods.length > 0 && <ul className="taste-food-grid" data-count={foods.length}>{foods.map(food => <li key={food.key}><div className="taste-food-visual"><img src={`/assets/food-v2/${food.key}.png`} alt="" aria-hidden="true" loading="lazy" /></div><p>{food.label}</p></li>)}</ul>}
+        {foods.length > 0 && <ul className="taste-food-grid" data-count={foods.length}>{foods.map(food => <li key={food.key}><div className="taste-food-visual"><img src={`/assets/food-v2/${food.key}.webp`} alt="" aria-hidden="true" loading="lazy" /></div><p>{food.label}</p></li>)}</ul>}
         <ul className="taste-food-descriptions" aria-label="대화에서 알려주신 음식 취향">{liked.map((item, index) => <li key={index}>{item.description}</li>)}</ul>
       </PreferenceGroup>
       <div className="taste-pair">

@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { initializeSession } from "./api/client";
+import AppErrorBoundary from "./components/AppErrorBoundary";
 import App from "./App.jsx";
 import ToastProvider from "./components/ToastProvider.jsx";
 import "./styles/global.css";
@@ -15,7 +16,7 @@ void initializeSession().then(() => {
     <StrictMode>
       <BrowserRouter>
         <ToastProvider>
-          <App />
+          <AppErrorBoundary><App /></AppErrorBoundary>
         </ToastProvider>
       </BrowserRouter>
     </StrictMode>,

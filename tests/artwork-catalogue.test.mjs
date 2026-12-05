@@ -22,12 +22,12 @@ test('specific dishes win over broad cuisines without guessing from restaurant n
   assert.equal(foodArtworkKey({genreLabels:[],genre:'とんかつ'}),'tonkatsu');
   assert.equal(foodArtworkKey({name:'스시 건물'}),null);
   assert.equal(foodArtworkKey({genreLabels:['일식']}),'washoku');
-  assert.equal(placeArtwork({},'DINNER'),'/assets/food-v2/dining.png');
+  assert.equal(placeArtwork({},'DINNER'),'/assets/food-v2/dining.webp');
 });
 test('reported missing venues are connected without turning all museums into castle pictures', () => {
   assert.equal(attractionArtworkKey({name:'東京ジャーミイ・ディヤーナト トルコ文化センター',nameKo:'도쿄 자미이 디야네트 터키 문화센터',labels:['모스크','관광명소','문화센터']}),'mosque');
   assert.equal(attractionArtworkKey({labels:['관광명소','문화센터','모스크']}),'mosque');
-  assert.equal(placeArtwork({genreLabels:['타코야키']},'DINNER'),'/assets/food-v2/takoyaki.png');
+  assert.equal(placeArtwork({genreLabels:['타코야키']},'DINNER'),'/assets/food-v2/takoyaki.webp');
   assert.equal(attractionArtworkKey({name:'SOOTANG HOBBY OMOTESANDO（スータンホビー表参道）',labels:['관광명소']}),'figure-shop');
   assert.equal(attractionArtworkKey({nameKo:'수탕 하비 오모테산도'}),'figure-shop');
   assert.equal(attractionArtworkKey({name:'渋谷スクランブル交差点',labels:['관광명소','야경']}),'crossing');
@@ -35,6 +35,6 @@ test('reported missing venues are connected without turning all museums into cas
   assert.equal(attractionArtworkKey({name:'Chopsticks Studio Asakusa',labels:['관광명소']}),'workshop');
   assert.equal(attractionArtworkKey({labels:['쇼핑','피규어']}),'figure-shop');
   assert.equal(attractionArtworkKey({labels:['박물관','몰입형 전시']}),'media-art');
-  assert.equal(placeArtwork({}),'/assets/attractions-v2/landmark.png');
+  assert.equal(placeArtwork({}),'/assets/attractions-v2/landmark.webp');
   assert.equal(dayHeaderArtwork({zone:'ODAIBA'}),'/assets/regions-v2/odaiba.png');
 });

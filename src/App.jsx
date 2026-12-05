@@ -6,14 +6,14 @@ import "./styles/navigationMotion.css";
 import DataSourcesPage from "./pages/DataSourcesPage";
 import RequireAuth from "./auth/RequireAuth";
 import AuthPage from "./pages/AuthPage";
-import GuidePage from "./pages/GuidePage";
 import HomePage from "./pages/HomePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import EntryLoading from "./components/EntryLoading";
-import PosterPage from "./pages/PosterPage";
-import TripSetupPage from "./pages/TripSetupPage";
-import TripsPage from "./pages/TripsPage";
 
+const GuidePage = lazy(() => import("./pages/GuidePage"));
+const PosterPage = lazy(() => import("./pages/PosterPage"));
+const TripSetupPage = lazy(() => import("./pages/TripSetupPage"));
+const TripsPage = lazy(() => import("./pages/TripsPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const PlannerPage = lazy(() => import("./pages/PlannerPage"));
 
@@ -27,6 +27,7 @@ export default function App() {
   return (
     <div className={isPlanner ? "site-shell is-planner" : "site-shell"}>
     <div className="site-content">
+    <Suspense fallback={<EntryLoading>화면을 여는 중…</EntryLoading>}>
     <Routes>
       {/* 누구나 */}
       <Route path="/" element={<HomePage />} />
@@ -49,6 +50,7 @@ export default function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
     </div>
     {!isPlanner && <Footer />}
     </div>

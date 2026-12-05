@@ -44,8 +44,26 @@ export function pixelPathDistance(point, path) {
   return distance;
 }
 
+const transitPalette = [
+  "#118d74", "#b927ac", "#59890b", "#1b59da", "#8f1e22", "#0c922f",
+  "#6b16b1", "#8f7d1e", "#0d889c", "#c8197d", "#3e8f1e", "#1412e2",
+  "#9a3c13", "#1e8f61", "#a50fb8", "#738811", "#1e5a8f", "#d0113e",
+  "#129119", "#622bca", "#a06b0d", "#118d84", "#a42388", "#4b8e0b",
+  "#132e9a", "#b93527", "#0c9240", "#9d1bda", "#827f1c", "#0f88b3",
+  "#b1165b", "#308f1e", "#210da0", "#c86419", "#1e8f70", "#de12db",
+  "#648811", "#2762b9", "#b80f22", "#129129", "#541e8f", "#9c7a0d",
+  "#128a91", "#ca2b93", "#3a8e0b", "#1925c8", "#a44023", "#0c9251",
+];
+
+export function transitLineColor(segment, index = 0) {
+  if (/^#[\da-f]{6}$/i.test(segment.colour)) return segment.colour;
+  const name = segment.line?.trim();
+  let hash = 0;
+  for (const char of name || "") hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
+  return transitPalette[(name ? hash : index) % transitPalette.length];
+}
+
 export function routeColor(mode, index) {
-  // Transit stays orange; solid routes use visibly different segment colors.
-  if (mode === "TRANSIT") return ["#bc4700", "#dc6500", "#9c3800"][index % 3];
+  if (mode === "TRANSIT") return transitPalette[index % transitPalette.length];
   return ["#dc2626", "#2563eb", "#9333ea", "#059669", "#db2777", "#0891b2", "#854d0e", "#4f46e5"][index % 8];
 }

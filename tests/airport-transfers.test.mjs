@@ -38,3 +38,18 @@ test('typed flight times normalize without accepting invalid or incomplete times
   assert.equal(flightRequestFields({arrivalAirport:'HND',arrivalFlightTime:'930'}).arrivalFlightTime,'09:30');
   for (const invalid of ['09:','24:00','2360','9:3','abcd']) assert.throws(()=>flightRequestFields({arrivalAirport:'HND',arrivalFlightTime:invalid}),/HH:mm/);
 });
+
+test('airport transfer lines follow segment geometry and share the pin at the airport end', async () => {
+  const {buildMapDay} = await import('../src/utils/itineraryMapData.js');
+  const airport = {lat: 35, lng: 136, nameKo: '공항역'};
+  const via = {lat: 35.1, lng: 136};
+  const city = {lat: 35.2, lng: 136};
+  const transfer = (kind, a, b) => ({kind, route: {segments: [{path: [a, via]}, {path: [via, b]}]}});
+  const day = {stops: [], transfers: [transfer('AIRPORT_TO_HOTEL', airport, city),
+    transfer('HOTEL_TO_AIRPORT', city, airport), {kind: 'AIRPORT_TO_HOTEL'}]};
+  const model = buildMapDay(null, day);
+  assert.deepEqual(model.points.map(p => [p.type, p.name, p.position]), [['AIRPORT', '공항역', {lat: 35, lng: 136}]]);
+  assert.deepEqual(model.transferSegments.map(s => [s.key, s.transitLegs.length]), [
+    ['AIRPORT_TO_HOTEL:local', 2], ['HOTEL_TO_AIRPORT:local', 2]]);
+  assert.deepEqual(model.transferSegments[1].path, [city, model.points[0].position]);
+});

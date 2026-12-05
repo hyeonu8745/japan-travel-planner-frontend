@@ -52,7 +52,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       const pixels = records.map(({ point }) => projection.fromLatLngToDivPixel(new core.LatLng(point.position)));
       if (pixels.some(pixel => !pixel)) return;
       const collapsed = (map.getZoom() ?? 0) < 16;
-      const groups = collapsed ? clusterMapPins(pixels.map((pixel, index) => ({ ...pixel, clusterable: records[index].point.type !== "HOTEL" }))) : [];
+      const groups = collapsed ? clusterMapPins(pixels.map((pixel, index) => ({ ...pixel, clusterable: records[index].point.order != null }))) : [];
       const clustered = new Set(groups.filter(group => group.length > 1).flat());
       const activeClusters = new Set();
       groups.filter(group => group.length > 1).forEach(group => {
@@ -102,10 +102,10 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       const showInfo = () => {
         routePanel.hidden = true; emphasizeSegment(null);
         const content = document.createElement("div"); content.className = "google-route-info";
-        const title = document.createElement("b"); title.textContent = point.type === "HOTEL" ? `숙소 · ${point.name}` : `${point.order}. ${point.name}`;
+        const title = document.createElement("b"); title.textContent = mapPointTitle(point).split("\n")[0];
         const details = document.createElement("p"); details.textContent = mapPointTitle(point).split("\n").slice(1).join("\n");
         content.append(title, details);
-        if (point.type !== "HOTEL") {
+        if (point.order != null) {
           if (point.directionsUrl) {
             const link = document.createElement("a"); link.className = "directions-button"; link.textContent = "길찾기";
             link.href = point.directionsUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; content.append(link);
@@ -125,6 +125,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       maps.OverlayView.preventMapHitsAndGesturesFrom?.(pin);
       const badge = document.createElement("b");
       if (point.type === "HOTEL") badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z" fill="currentColor"/></svg>';
+      else if (point.type === "AIRPORT") badge.textContent = "✈";
       else badge.textContent = String(point.order);
       const label = document.createElement("span"); label.textContent = point.name;
       if (point.type === "LUNCH" || point.type === "DINNER" || point.type === "CAFE") {
@@ -317,7 +318,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
     emphasizeSegment(null);
     selectMapStop.current = (order) => {
       const index = segments.findIndex((segment) => order != null && (segment.toOrder === order || segment.key === order));
-      const point = model.points.find((point) => point.order === order);
+      const point = model.points.find((point) => order != null && point.order === order);
       if (index >= 0) routeLabels[index].showDirections();
       else { routePanel.hidden = true; emphasizeSegment(null); }
       if (point) map.panTo(point.position);
@@ -338,7 +339,7 @@ function DayMapGeometry({ model, selectedOrder, routeCache, onRouteFailures, onS
       }));
       if (active) onRouteFailures(results.filter((result) => result.failed).length);
     });
-    const localPins = model.points.filter(point => !model.dayTrip || point.type !== "HOTEL");
+    const localPins = model.points.filter(point => !model.dayTrip || point.order != null);
     const localPositions = localPins.map(point => point.position);
     const cityPath = model.segments.flatMap(segment => segment.transitLegs ?? []).flatMap(leg => leg.points);
     const fullPositions = [...model.points.map(point => point.position), ...cityPath, ...model.transferSegments.flatMap(segment => segment.transitLegs.flatMap(leg => leg.points))];

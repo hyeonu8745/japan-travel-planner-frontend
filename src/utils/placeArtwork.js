@@ -64,10 +64,10 @@ export function attractionArtworkKey(place) {
   }))?.key ?? null;
 }
 export function placeArtwork(place, type = 'ATTRACTION') {
-  if (type === 'CAFE') return '/assets/food-v2/coffee.png';
+  if (type === 'CAFE') return '/assets/food-v2/coffee.webp';
   const meal = type !== 'ATTRACTION';
   const key = meal ? foodArtworkKey(place) : attractionArtworkKey(place);
-  return `/assets/${meal ? 'food-v2' : 'attractions-v2'}/${key ?? (meal ? 'dining' : 'landmark')}.png`;
+  return `/assets/${meal ? 'food-v2' : 'attractions-v2'}/${key ?? (meal ? 'dining' : 'landmark')}.webp`;
 }
 
 export const DAY_HEADERS = {

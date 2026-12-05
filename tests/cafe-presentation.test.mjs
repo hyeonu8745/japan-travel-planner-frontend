@@ -8,7 +8,7 @@ test('cafe has a distinct break label and coffee artwork without changing existi
  assert.equal(stopKindLabel('DINNER'),'저녁');
  assert.equal(stopKindLabel('LUNCH'),'점심');
  assert.equal(stopKindLabel('ATTRACTION'),'관광지');
- assert.equal(placeArtwork({genreLabels:['케이크']},'CAFE'),'/assets/food-v2/coffee.png');
+ assert.equal(placeArtwork({genreLabels:['케이크']},'CAFE'),'/assets/food-v2/coffee.webp');
 });
 test('cafe reads the server-selected restaurant.budget and formats an upper-only amount',()=>{
  const stop={type:'CAFE',restaurant:{budget:'～￥999'}};

@@ -31,6 +31,7 @@ function TransferRows({ day, position, selectedOrder, onSelectTransfer }) {
   return dayTransfers(day, position).map((transfer, index) => {
     const outbound = transfer.kind === "DAY_TRIP_GO";
     const dayTrip = outbound || transfer.kind === "DAY_TRIP_BACK";
+    const airport = transfer.kind === "AIRPORT_TO_HOTEL" || transfer.kind === "HOTEL_TO_AIRPORT";
     const train = dayTrip ? transfer.train : null;
     const title = train?.from && train?.to
       ? (outbound ? ["숙소", train.from, train.to] : [train.from, train.to, "숙소"]).join(" → ")
@@ -38,11 +39,11 @@ function TransferRows({ day, position, selectedOrder, onSelectTransfer }) {
     const luggage = transfer.kind?.startsWith("STAY_") || ["HOTEL_DROP", "HOTEL_PICKUP"].includes(transfer.kind);
     const icon = dayTrip ? "TRANSIT" : luggage ? "luggage" : transfer.kind === "CHECKOUT" ? "bed" : "clock";
     const selection = (type, route, destination) => {
-      if (!dayTrip || !onSelectTransfer || !route?.segments?.every(segment => segment.path?.length >= 2) || !route.segments.length) return {};
+      if ((!dayTrip && !airport) || !onSelectTransfer || !route?.segments?.every(segment => segment.path?.length >= 2) || !route.segments.length) return {};
       const key = transfer.kind + ":" + type;
       return {selected: selectedOrder === key, destination, onSelect: () => onSelectTransfer(key)};
     };
-    const cityRoute = transfer.route && <TransitRoute travel={{mode: "TRANSIT", route: transfer.route}} {...selection("local", transfer.route, outbound ? train?.from || "출발역" : "숙소")}/>;
+    const cityRoute = transfer.route && <TransitRoute travel={{mode: "TRANSIT", route: transfer.route}} {...selection("local", transfer.route, outbound ? train?.from || "출발역" : transfer.kind === "HOTEL_TO_AIRPORT" ? "공항" : "숙소")}/>;
     const trainRow = train && <><p className="day-trip-train">
       <span>🚆 {train.from} → {train.to} · {train.label} 약 {train.minutes}분 · 편도 {train.fareYen.toLocaleString()}엔</span>
       <OutsideLink url={train.mapsUrl}>길찾기</OutsideLink>

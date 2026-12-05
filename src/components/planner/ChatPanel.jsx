@@ -8,7 +8,7 @@ import { chatOptions, chatMessageTime } from "../../utils/chatPresentation";
 import { shouldGenerateFromChat } from "../../utils/chatGeneration";
 
 const MAX_LENGTH = 1000;
-const QUICK_GATHERING = ["음식은 아무거나 괜찮아요", "조용한 곳이 좋아요", "도착·출발 시각은 아직 몰라요"];
+const QUICK_GATHERING = ["음식은 아무거나 괜찮아요", "초밥을 먹고 싶어요", "도착·출발 시각은 아직 몰라요"];
 
 
 export default function ChatPanel({ tripId, initialPrompt, initialReady, tripStatus, disabled = false, readOnly = false,

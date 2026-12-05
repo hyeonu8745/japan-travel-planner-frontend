@@ -1,3 +1,4 @@
+import { transitLineColor } from "../../utils/mapAppearance";
 import { stationName } from '../../utils/travelPresentation';
 
 export default function TransitRoute({ travel, onSelect, selected = false, destination }) {
@@ -12,7 +13,7 @@ export default function TransitRoute({ travel, onSelect, selected = false, desti
     <div className="transit-journey-body">
       {route.walkToMeters != null && <p className="transit-walk">🚶 승차역까지 도보 {route.walkToMeters.toLocaleString()}m</p>}
       <div className="transit-stop"><span aria-hidden="true">●</span><b>{stationName(route.fromStation, route.fromStationKo)}</b><small>승차</small></div>
-      {segments.map((segment, index) => <div className="transit-journey-leg" key={index} style={{ '--line-color': /^#[\da-f]{6}$/i.test(segment.colour) ? segment.colour : '#788695' }}>
+      {segments.map((segment, index) => <div className="transit-journey-leg" key={index} style={{ '--line-color': transitLineColor(segment, index) }}>
         <div className="transit-line-chip"><span aria-hidden="true">●</span><b>{segment.line}</b>{segment.stops != null && <span>{segment.stops}정거장</span>}</div>
         <div className="transit-stop"><span aria-hidden="true">●</span><b>{stationName(segment.to, segment.toKo)}</b><small>{index < segments.length - 1 ? '환승' : '하차'}</small></div>
       </div>)}
